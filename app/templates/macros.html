@@ -1,0 +1,63 @@
+{% macro csrf_field(token) -%}
+<input type="hidden" name="csrf_token" value="{{ token }}">
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+{% set normalized = (status or '')|upper %}
+<span class="badge badge-{{ normalized|lower|replace('_', '-') }}">{{ normalized|replace('_', ' ') }}</span>
+{%- endmacro %}
+
+{% macro render_pass_table(passes, empty_message='No gate passes found.', show_visitor=true) -%}
+{% if passes %}
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th scope="col">Pass Code</th>
+        {% if show_visitor %}
+        <th scope="col">Visitor</th>
+        {% endif %}
+        <th scope="col">Host &amp; Department</th>
+        <th scope="col">Purpose</th>
+        <th scope="col">Validity Window (UTC)</th>
+        <th scope="col">Status</th>
+        <th scope="col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in passes %}
+      <tr>
+        <td><code>{{ p['pass_code'] }}</code></td>
+        {% if show_visitor %}
+        <td>
+          <strong>{{ p['visitor_name'] }}</strong>
+          {% if p['visitor_company'] %}
+          <div class="meta-text">{{ p['visitor_company'] }}</div>
+          {% endif %}
+          {% if p['visitor_is_blacklisted'] == 1 %}
+          <span class="badge badge-danger">Blacklisted</span>
+          {% endif %}
+        </td>
+        {% endif %}
+        <td>
+          <div>{{ p['host_name'] }}</div>
+          <div class="meta-text">{{ p['host_department'] }}</div>
+        </td>
+        <td>{{ p['purpose'] }}</td>
+        <td>
+          <div>{{ p['valid_from'] }}</div>
+          <div class="meta-text">to {{ p['valid_until'] }}</div>
+        </td>
+        <td>{{ status_badge(p['status']) }}</td>
+        <td>
+          <a class="btn btn-secondary btn-sm" href="{{ url_for('passes.pass_detail', pass_id=p['id']) }}">View</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="empty-state">{{ empty_message }}</p>
+{% endif %}
+{%- endmacro %}

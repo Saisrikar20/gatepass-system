@@ -1,0 +1,256 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import csrf_field, status_badge %}
+
+{% block title %}Gate Pass {{ pass_data['pass_code'] }}{% endblock %}
+
+{% block content %}
+<section class="page-header no-print">
+  <div class="page-header-row">
+    <div>
+      <h1>Gate Pass <code>{{ pass_data['pass_code'] }}</code></h1>
+      <p class="subtitle">Current status: {{ status_badge(pass_data['status']) }}</p>
+    </div>
+    <div class="header-actions">
+      <a class="btn btn-secondary" href="{{ url_for('passes.list_passes') }}">Back to Passes</a>
+      {% if current_user['role'] == 'security' %}
+      <a class="btn btn-primary" href="{{ url_for('passes.verify_gate_pass') }}">Gate Verify Desk</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<div class="content-grid">
+  <section class="card pass-badge-card">
+    <header class="card-header">
+      <h2>Digital Gate Pass</h2>
+      <div class="badge-summary">
+        <code>{{ pass_data['pass_code'] }}</code>
+        {{ status_badge(pass_data['status']) }}
+      </div>
+    </header>
+
+    {% if qr_data_uri %}
+    <div class="qr-box">
+      <img
+        src="{{ qr_data_uri }}"
+        alt="Signed QR badge for gate pass {{ pass_data['pass_code'] }}"
+        class="qr-image"
+      >
+      <p class="meta-text">Present this QR badge at the security gate.</p>
+      <p class="no-print">
+        <a
+          class="btn btn-secondary btn-sm"
+          href="{{ url_for('passes.pass_qr_svg', pass_id=pass_data['id']) }}"
+          target="_blank"
+          rel="noopener"
+        >Open SVG Badge</a>
+      </p>
+    </div>
+    {% else %}
+    <p class="empty-state">
+      QR badge is only displayed when pass status is <strong>APPROVED</strong> or <strong>CHECKED IN</strong>.
+    </p>
+    {% endif %}
+
+    <dl class="detail-list">
+      <div class="detail-item">
+        <dt>Visitor</dt>
+        <dd>
+          {{ pass_data['visitor_name'] }}
+          {% if pass_data['visitor_is_blacklisted'] == 1 %}
+          <span class="badge badge-danger">Blacklisted</span>
+          {% endif %}
+        </dd>
+      </div>
+      <div class="detail-item">
+        <dt>Company</dt>
+        <dd>{{ pass_data['visitor_company'] or 'Individual / Not listed' }}</dd>
+      </div>
+      <div class="detail-item">
+        <dt>Phone</dt>
+        <dd>{{ pass_data['visitor_phone'] }}</dd>
+      </div>
+      <div class="detail-item">
+        <dt>Photo ID Reference</dt>
+        <dd>
+          {% if pass_data['visitor_id_type'] %}
+            {{ pass_data['visitor_id_type']|replace('_', ' ') }}
+            {% if pass_data['visitor_id_last4'] %}(****{{ pass_data['visitor_id_last4'] }}){% endif %}
+          {% else %}
+            Not recorded
+          {% endif %}
+        </dd>
+      </div>
+      <div class="detail-item">
+        <dt>Vehicle</dt>
+        <dd>{{ pass_data['visitor_vehicle_number'] or 'None' }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="card">
+    <header class="card-header">
+      <h2>Visit Schedule &amp; Audit Timestamps</h2>
+    </header>
+    <dl class="detail-list">
+      <div class="detail-item">
+        <dt>Host</dt>
+        <dd>{{ pass_data['host_name'] }} ({{ pass_data['host_department'] }})</dd>
+      </div>
+      <div class="detail-item">
+        <dt>Purpose</dt>
+        <dd>{{ pass_data['purpose'] }}</dd>
+      </div>
+      <div class="detail-item">
+        <dt>Valid From (UTC)</dt>
+        <dd>{{ pass_data['valid_from'] }}</dd>
+      </div>
+      <div class="detail-item">
+        <dt>Valid Until (UTC)</dt>
+        <dd>{{ pass_data['valid_until'] }}</dd>
+      </div>
+      <div class="detail-item">
+        <dt>Created At</dt>
+        <dd>{{ pass_data['created_at'] }}</dd>
+      </div>
+      {% if pass_data['decided_at'] %}
+      <div class="detail-item">
+        <dt>Decision Timestamp</dt>
+        <dd>{{ pass_data['decided_at'] }}</dd>
+      </div>
+      {% endif %}
+      {% if pass_data['decision_reason'] %}
+      <div class="detail-item">
+        <dt>Decision / Cancellation Reason</dt>
+        <dd>{{ pass_data['decision_reason'] }}</dd>
+      </div>
+      {% endif %}
+      <div class="detail-item">
+        <dt>Checked In At</dt>
+        <dd>{{ pass_data['checked_in_at'] or 'Not checked in' }}</dd>
+      </div>
+      <div class="detail-item">
+        <dt>Checked Out At</dt>
+        <dd>{{ pass_data['checked_out_at'] or 'Not checked out' }}</dd>
+      </div>
+      {% if pass_data['cancelled_at'] %}
+      <div class="detail-item">
+        <dt>Cancelled At</dt>
+        <dd>{{ pass_data['cancelled_at'] }}</dd>
+      </div>
+      {% endif %}
+    </dl>
+  </section>
+</div>
+
+<section class="card no-print">
+  <header class="card-header">
+    <h2>Available Actions</h2>
+  </header>
+
+  <div class="action-stack">
+    {% if current_user['role'] == 'admin' and pass_data['status'] == 'PENDING' %}
+      <form method="post" action="{{ url_for('passes.approve', pass_id=pass_data['id']) }}" class="inline-form">
+        {{ csrf_field(csrf_token()) }}
+        <button type="submit" class="btn btn-primary">Approve Gate Pass</button>
+      </form>
+
+      <details class="confirm-disclosure">
+        <summary class="btn btn-danger">Reject Gate Pass</summary>
+        <div class="confirm-panel">
+          <p>Confirm rejection and enter a required reason for the audit trail.</p>
+          <form method="post" action="{{ url_for('passes.reject', pass_id=pass_data['id']) }}" class="stack-form">
+            {{ csrf_field(csrf_token()) }}
+            <div class="form-field">
+              <label for="reject-reason">Rejection Reason</label>
+              <input id="reject-reason" name="reason" type="text" maxlength="250" required>
+            </div>
+            <button type="submit" class="btn btn-danger">Confirm Rejection</button>
+          </form>
+        </div>
+      </details>
+    {% endif %}
+
+    {% if current_user['role'] in ['admin', 'visitor'] and pass_data['status'] in ['PENDING', 'APPROVED'] %}
+      <details class="confirm-disclosure">
+        <summary class="btn btn-secondary">Cancel Gate Pass</summary>
+        <div class="confirm-panel">
+          <p>Cancelling this pass immediately invalidates its QR badge before entry.</p>
+          <form method="post" action="{{ url_for('passes.cancel', pass_id=pass_data['id']) }}" class="stack-form">
+            {{ csrf_field(csrf_token()) }}
+            <div class="form-field">
+              <label for="cancel-reason">Cancellation Reason <span class="optional">(Optional)</span></label>
+              <input id="cancel-reason" name="reason" type="text" maxlength="250">
+            </div>
+            <button type="submit" class="btn btn-danger">Confirm Cancellation</button>
+          </form>
+        </div>
+      </details>
+    {% endif %}
+
+    {% if current_user['role'] == 'security' and pass_data['status'] == 'APPROVED' %}
+      <details class="confirm-disclosure">
+        <summary class="btn btn-primary">Record Gate Check-In</summary>
+        <div class="confirm-panel">
+          <p>Confirm visitor identity at the gate before recording check-in.</p>
+          <form method="post" action="{{ url_for('passes.check_in', pass_id=pass_data['id']) }}">
+            {{ csrf_field(csrf_token()) }}
+            <button type="submit" class="btn btn-primary">Confirm Check-In</button>
+          </form>
+        </div>
+      </details>
+    {% endif %}
+
+    {% if current_user['role'] == 'security' and pass_data['status'] == 'CHECKED_IN' %}
+      <details class="confirm-disclosure">
+        <summary class="btn btn-primary">Record Gate Check-Out</summary>
+        <div class="confirm-panel">
+          <p>Confirm visitor departure at the exit gate to close this pass.</p>
+          <form method="post" action="{{ url_for('passes.check_out', pass_id=pass_data['id']) }}">
+            {{ csrf_field(csrf_token()) }}
+            <button type="submit" class="btn btn-primary">Confirm Check-Out</button>
+          </form>
+        </div>
+      </details>
+    {% endif %}
+
+    {% if pass_data['status'] in ['REJECTED', 'CHECKED_OUT', 'CANCELLED', 'EXPIRED'] %}
+      <p class="meta-text">This gate pass is in a terminal state ({{ pass_data['status'] }}) and cannot be modified.</p>
+    {% endif %}
+  </div>
+</section>
+
+{% if current_user['role'] == 'admin' %}
+<section class="card no-print">
+  <header class="card-header">
+    <h2>Pass Audit Trail</h2>
+  </header>
+  {% if audit_trail %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Timestamp (UTC)</th>
+          <th scope="col">Action</th>
+          <th scope="col">Actor</th>
+          <th scope="col">Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in audit_trail %}
+        <tr>
+          <td>{{ entry['created_at'] }}</td>
+          <td><code>{{ entry['action'] }}</code></td>
+          <td>{{ entry['actor_email'] or 'System' }}</td>
+          <td><code>{{ entry['details'] or '' }}</code></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-state">No audit records for this pass.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import csrf_field %}
+
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <h1>Account Profile</h1>
+  <p class="subtitle">Review your account credentials and role permissions.</p>
+</section>
+
+<div class="content-grid">
+  <section class="card">
+    <header class="card-header">
+      <h2>Account Details</h2>
+    </header>
+    <dl class="detail-list">
+      <div class="detail-item">
+        <dt>Full Name</dt>
+        <dd>{{ current_user['full_name'] }}</dd>
+      </div>
+      <div class="detail-item">
+        <dt>Email</dt>
+        <dd>{{ current_user['email'] }}</dd>
+      </div>
+      <div class="detail-item">
+        <dt>Phone</dt>
+        <dd>{{ current_user['phone'] or 'Not provided' }}</dd>
+      </div>
+      <div class="detail-item">
+        <dt>Role</dt>
+        <dd><span class="role-tag role-{{ current_user['role'] }}">{{ current_user['role']|upper }}</span></dd>
+      </div>
+    </dl>
+  </section>
+
+  {% if current_user['role'] == 'visitor' and visitor_profile %}
+  <section class="card">
+    <header class="card-header">
+      <h2>Visitor Identification &amp; Visit Profile</h2>
+      <p class="subtitle">Only minimal identity references are stored for gate verification.</p>
+    </header>
+
+    <form method="post" action="{{ url_for('auth.profile') }}" class="stack-form">
+      {{ csrf_field(csrf_token()) }}
+
+      <div class="form-field">
+        <label for="profile-company">Company / Organization</label>
+        <input
+          id="profile-company"
+          name="company"
+          type="text"
+          value="{{ visitor_profile['company'] or '' }}"
+          maxlength="120"
+        >
+      </div>
+
+      <div class="form-field">
+        <label for="profile-id-type">Photo ID Type</label>
+        <select id="profile-id-type" name="id_type">
+          <option value="">-- Not Specified --</option>
+          {% for code, label in [
+            ('NATIONAL_ID', 'National ID'),
+            ('PASSPORT', 'Passport'),
+            ('DRIVERS_LICENSE', "Driver's License"),
+            ('COMPANY_ID', 'Company ID'),
+            ('OTHER', 'Other')
+          ] %}
+          <option value="{{ code }}" {% if visitor_profile['id_type'] == code %}selected{% endif %}>
+            {{ label }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label for="profile-id-last4">ID Last 4 Characters</label>
+        <input
+          id="profile-id-last4"
+          name="id_last4"
+          type="text"
+          value="{{ visitor_profile['id_last4'] or '' }}"
+          maxlength="4"
+          pattern="[A-Za-z0-9]{1,4}"
+          aria-describedby="id-last4-privacy-note"
+        >
+        <small id="id-last4-privacy-note" class="field-hint">
+          Privacy rule: enter only the last 1–4 alphanumeric characters. Never enter a full ID number.
+        </small>
+      </div>
+
+      <div class="form-field">
+        <label for="profile-vehicle">Vehicle Plate Number <span class="optional">(Optional)</span></label>
+        <input
+          id="profile-vehicle"
+          name="vehicle_number"
+          type="text"
+          value="{{ visitor_profile['vehicle_number'] or '' }}"
+          maxlength="24"
+        >
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Profile</button>
+      </div>
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

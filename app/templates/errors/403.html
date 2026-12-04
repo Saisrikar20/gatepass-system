@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+
+{% block title %}403 Forbidden{% endblock %}
+
+{% block content %}
+<section class="card error-card">
+  <h1>403 — Access Forbidden</h1>
+  <p>You do not have permission to access or modify this resource.</p>
+  <div class="form-actions">
+    {% if current_user %}
+    <a class="btn btn-primary" href="{{ url_for('main.dashboard') }}">Return to Dashboard</a>
+    {% else %}
+    <a class="btn btn-primary" href="{{ url_for('auth.login') }}">Sign In</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

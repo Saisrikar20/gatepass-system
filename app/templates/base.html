@@ -1,0 +1,85 @@
+{% from 'macros.html' import csrf_field %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}GatePassPro{% endblock %} — Digital Visitor Gate Pass System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/print.css') }}" media="print">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header no-print">
+    <div class="container header-inner">
+      <div class="brand">
+        <a class="brand-link" href="{{ url_for('main.index') }}">GatePassPro</a>
+        <span class="brand-subtitle">Visitor Access Management</span>
+      </div>
+
+      <nav class="primary-nav" aria-label="Primary Navigation">
+        <ul class="nav-list">
+          {% if current_user %}
+            <li><a class="nav-link" href="{{ url_for('main.dashboard') }}">Dashboard</a></li>
+
+            {% if current_user['role'] == 'visitor' %}
+              <li><a class="nav-link" href="{{ url_for('passes.list_passes') }}">My Passes</a></li>
+              <li><a class="nav-link" href="{{ url_for('passes.create_pass') }}">Request Pass</a></li>
+            {% elif current_user['role'] == 'security' %}
+              <li><a class="nav-link" href="{{ url_for('passes.verify_gate_pass') }}">Gate Verify</a></li>
+              <li><a class="nav-link" href="{{ url_for('passes.list_passes') }}">Gate Passes</a></li>
+            {% elif current_user['role'] == 'admin' %}
+              <li><a class="nav-link" href="{{ url_for('passes.list_passes') }}">All Passes</a></li>
+              <li><a class="nav-link" href="{{ url_for('passes.create_pass') }}">Issue Pass</a></li>
+              <li><a class="nav-link" href="{{ url_for('admin.visitors_list') }}">Visitors</a></li>
+              <li><a class="nav-link" href="{{ url_for('admin.users_list') }}">Staff &amp; Users</a></li>
+              <li><a class="nav-link" href="{{ url_for('admin.audit_logs_view') }}">Audit Logs</a></li>
+            {% endif %}
+
+            <li><a class="nav-link" href="{{ url_for('auth.profile') }}">Profile</a></li>
+          {% else %}
+            <li><a class="nav-link" href="{{ url_for('auth.login') }}">Sign In</a></li>
+            <li><a class="nav-link" href="{{ url_for('auth.register') }}">Visitor Register</a></li>
+          {% endif %}
+        </ul>
+      </nav>
+
+      {% if current_user %}
+      <div class="user-session">
+        <span class="user-chip">
+          <strong>{{ current_user['full_name'] }}</strong>
+          <span class="role-tag role-{{ current_user['role'] }}">{{ current_user['role']|upper }}</span>
+        </span>
+        <form method="post" action="{{ url_for('auth.logout') }}" class="inline-form">
+          {{ csrf_field(csrf_token()) }}
+          <button type="submit" class="btn btn-secondary btn-sm">Sign Out</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </header>
+
+  <main id="main-content" class="container page-main" tabindex="-1">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <section class="flash-region no-print" aria-label="Notifications" aria-live="polite">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}" role="alert">
+            {{ message }}
+          </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer no-print">
+    <div class="container footer-inner">
+      <p>GatePassPro &middot; Secure Digital Visitor Gate Pass System &middot; All timestamps recorded in UTC</p>
+    </div>
+  </footer>
+</body>
+</html>

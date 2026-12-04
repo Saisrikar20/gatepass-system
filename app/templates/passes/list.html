@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import render_pass_table %}
+
+{% block title %}Gate Passes{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="page-header-row">
+    <div>
+      <h1>{% if current_user['role'] == 'visitor' %}My Gate Passes{% else %}Gate Pass Directory{% endif %}</h1>
+      <p class="subtitle">Search and filter passes by code, visitor, host, or status.</p>
+    </div>
+    <div class="header-actions">
+      {% if current_user['role'] in ['visitor', 'admin'] %}
+      <a class="btn btn-primary" href="{{ url_for('passes.create_pass') }}">
+        {% if current_user['role'] == 'admin' %}Issue Pass{% else %}Request Pass{% endif %}
+      </a>
+      {% endif %}
+      {% if current_user['role'] == 'security' %}
+      <a class="btn btn-primary" href="{{ url_for('passes.verify_gate_pass') }}">Verify QR / Code</a>
+      {% endif %}
+      {% if current_user['role'] == 'admin' %}
+      <a class="btn btn-secondary" href="{{ url_for('admin.export_passes_csv', status=status_filter or None) }}">Export CSV</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <form method="get" action="{{ url_for('passes.list_passes') }}" class="filter-form">
+    <div class="form-field">
+      <label for="filter-q">Search</label>
+      <input
+        id="filter-q"
+        name="q"
+        type="search"
+        value="{{ search_query }}"
+        placeholder="Pass code, visitor, phone, or host"
+      >
+    </div>
+
+    <div class="form-field">
+      <label for="filter-status">Status</label>
+      <select id="filter-status" name="status">
+        <option value="">All Statuses</option>
+        {% for st in ['PENDING', 'APPROVED', 'CHECKED_IN', 'CHECKED_OUT', 'REJECTED', 'CANCELLED', 'EXPIRED'] %}
+        <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>
+          {{ st|replace('_', ' ') }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-actions">
+      <button type="submit" class="btn btn-primary">Apply Filter</button>
+      <a class="btn btn-secondary" href="{{ url_for('passes.list_passes') }}">Reset</a>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  {{ render_pass_table(passes, empty_message='No matching gate passes found.', show_visitor=(current_user['role'] != 'visitor')) }}
+</section>
+{% endblock %}

@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import csrf_field, status_badge %}
+
+{% block title %}Security Gate Verification{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <h1>Security Checkpoint Verification</h1>
+  <p class="subtitle">Verify a QR token or pass code first, then explicitly confirm entry or exit.</p>
+</section>
+
+<section class="card">
+  <header class="card-header">
+    <h2>Scan QR Token or Look Up Pass Code</h2>
+  </header>
+
+  <form method="post" action="{{ url_for('passes.verify_gate_pass') }}" class="stack-form">
+    {{ csrf_field(csrf_token()) }}
+
+    <div class="form-grid">
+      <div class="form-field form-field-full">
+        <label for="verify-qr-token">Signed QR Token</label>
+        <input
+          id="verify-qr-token"
+          name="qr_token"
+          type="text"
+          value="{{ raw_qr_token or '' }}"
+          placeholder="GP1.GP-2026-..."
+          autocomplete="off"
+          autofocus
+        >
+      </div>
+
+      <div class="form-field">
+        <label for="verify-pass-code">Or Manual Pass Code</label>
+        <input
+          id="verify-pass-code"
+          name="pass_code"
+          type="text"
+          value="{{ pass_code or '' }}"
+          placeholder="GP-2026-XXXXXXXX"
+          autocomplete="off"
+        >
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Verify Pass (Read-Only Preview)</button>
+      <a class="btn btn-secondary" href="{{ url_for('passes.verify_gate_pass') }}">Clear</a>
+    </div>
+  </form>
+</section>
+
+{% if verification %}
+{% set p = verification['pass'] %}
+<section class="card verification-card">
+  <header class="card-header">
+    <h2>Verified Gate Pass Preview</h2>
+    <div>
+      <code>{{ p['pass_code'] }}</code>
+      {{ status_badge(p['status']) }}
+    </div>
+  </header>
+
+  {% if verification['is_overstay'] %}
+  <div class="alert alert-error" role="alert">
+    <strong>Overstay Alert:</strong> Visitor exceeded scheduled validity window ({{ p['valid_until'] }}).
+  </div>
+  {% endif %}
+
+  <dl class="detail-list">
+    <div class="detail-item">
+      <dt>Visitor Name</dt>
+      <dd><strong>{{ p['visitor_name'] }}</strong></dd>
+    </div>
+    <div class="detail-item">
+      <dt>Company</dt>
+      <dd>{{ p['visitor_company'] or 'Individual' }}</dd>
+    </div>
+    <div class="detail-item">
+      <dt>Phone</dt>
+      <dd>{{ p['visitor_phone'] }}</dd>
+    </div>
+    <div class="detail-item">
+      <dt>Photo ID Reference</dt>
+      <dd>
+        {% if p['visitor_id_type'] %}
+          {{ p['visitor_id_type']|replace('_', ' ') }}
+          {% if p['visitor_id_last4'] %}(****{{ p['visitor_id_last4'] }}){% endif %}
+        {% else %}
+          Not recorded
+        {% endif %}
+      </dd>
+    </div>
+    <div class="detail-item">
+      <dt>Host &amp; Department</dt>
+      <dd>{{ p['host_name'] }} ({{ p['host_department'] }})</dd>
+    </div>
+    <div class="detail-item">
+      <dt>Purpose</dt>
+      <dd>{{ p['purpose'] }}</dd>
+    </div>
+    <div class="detail-item">
+      <dt>Validity Window (UTC)</dt>
+      <dd>{{ p['valid_from'] }} to {{ p['valid_until'] }}</dd>
+    </div>
+    {% if p['checked_in_at'] %}
+    <div class="detail-item">
+      <dt>Checked In At</dt>
+      <dd>{{ p['checked_in_at'] }}</dd>
+    </div>
+    {% endif %}
+  </dl>
+
+  <div class="confirm-panel">
+    {% if verification['recommended_action'] == 'check_in' %}
+      <p><strong>Ready for Entry:</strong> Verify physical ID matches visitor details above before confirming.</p>
+      <form method="post" action="{{ url_for('passes.check_in', pass_id=p['id']) }}">
+        {{ csrf_field(csrf_token()) }}
+        <input type="hidden" name="raw_qr_token" value="{{ raw_qr_token or '' }}">
+        <button type="submit" class="btn btn-primary">Confirm Check-In</button>
+      </form>
+    {% elif verification['recommended_action'] == 'check_out' %}
+      <p><strong>Ready for Exit:</strong> Confirm visitor departure to record exit timestamp.</p>
+      <form method="post" action="{{ url_for('passes.check_out', pass_id=p['id']) }}">
+        {{ csrf_field(csrf_token()) }}
+        <input type="hidden" name="raw_qr_token" value="{{ raw_qr_token or '' }}">
+        <button type="submit" class="btn btn-primary">Confirm Check-Out</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

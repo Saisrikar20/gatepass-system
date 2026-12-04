@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import csrf_field %}
+
+{% block title %}Visitor Registration{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+  <div class="card auth-card">
+    <header class="card-header">
+      <h1>Visitor Registration</h1>
+      <p class="subtitle">Create an account to request and manage your own gate passes.</p>
+    </header>
+
+    <form method="post" action="{{ url_for('auth.register') }}" class="stack-form">
+      {{ csrf_field(csrf_token()) }}
+
+      <div class="form-field">
+        <label for="reg-full-name">Full Name</label>
+        <input
+          id="reg-full-name"
+          name="full_name"
+          type="text"
+          value="{{ full_name or '' }}"
+          maxlength="120"
+          autocomplete="name"
+          required
+        >
+      </div>
+
+      <div class="form-field">
+        <label for="reg-email">Email Address</label>
+        <input
+          id="reg-email"
+          name="email"
+          type="email"
+          value="{{ email or '' }}"
+          maxlength="254"
+          autocomplete="email"
+          required
+        >
+      </div>
+
+      <div class="form-field">
+        <label for="reg-phone">Phone Number</label>
+        <input
+          id="reg-phone"
+          name="phone"
+          type="tel"
+          value="{{ phone or '' }}"
+          maxlength="30"
+          autocomplete="tel"
+          required
+        >
+      </div>
+
+      <div class="form-field">
+        <label for="reg-company">Company / Organization <span class="optional">(Optional)</span></label>
+        <input
+          id="reg-company"
+          name="company"
+          type="text"
+          value="{{ company or '' }}"
+          maxlength="120"
+          autocomplete="organization"
+        >
+      </div>
+
+      <div class="form-field">
+        <label for="reg-password">Password</label>
+        <input
+          id="reg-password"
+          name="password"
+          type="password"
+          minlength="10"
+          autocomplete="new-password"
+          aria-describedby="reg-password-hint"
+          required
+        >
+        <small id="reg-password-hint" class="field-hint">
+          Minimum 10 characters with no leading or trailing spaces.
+        </small>
+      </div>
+
+      <div class="form-field">
+        <label for="reg-confirm-password">Confirm Password</label>
+        <input
+          id="reg-confirm-password"
+          name="confirm_password"
+          type="password"
+          minlength="10"
+          autocomplete="new-password"
+          required
+        >
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Create Visitor Account</button>
+      </div>
+    </form>
+
+    <footer class="card-footer">
+      <p>Already registered? <a href="{{ url_for('auth.login') }}">Sign In</a></p>
+    </footer>
+  </div>
+</section>
+{% endblock %}
