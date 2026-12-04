@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>Visitor Portal (IN Gatepass &amp; Digital Pass)</h2>
+  <p>Register a new visitor with mandatory photo identification or view an existing Digital Visitor Pass.</p>
+  <a href="{% url 'gatepass:create_visitor' %}" class="btn btn-primary">+ Register New Visitor</a>
+</div>
+<div class="card">
+  <h2>Recent Visitor Passes</h2>
+  <table>
+    <tr><th>Pass No.</th><th>Visitor Name</th><th>Company</th><th>Host / Dept.</th><th>Status</th><th>Digital Pass</th></tr>
+    {% for gp in visitor_passes %}
+    <tr>
+      <td><strong>#{{ gp.pass_number }}</strong></td>
+      <td>{{ gp.person_name }}</td>
+      <td>{{ gp.visitor_company|default:"-" }}</td>
+      <td>{{ gp.host_employee|default:"-" }} ({{ gp.from_department.code }})</td>
+      <td><span class="badge badge-{{ gp.status }}">{{ gp.get_status_display }}</span></td>
+      <td><a href="{% url 'gatepass:visitor_digital_pass' gp.pass_number %}" class="btn btn-outline" style="padding:4px 10px;">Open Digital Pass</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6">No visitor passes yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

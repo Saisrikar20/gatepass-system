@@ -1,12 +1,39 @@
 {% extends "admin/base.html" %}
+{% load static %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:"Mitsuba Gatepass Admin" }}{% endblock %}
+
+{% block branding %}
+<div id="site-name" style="display:flex;align-items:center;gap:12px;">
+  <img src="{% static 'img/mitsuba-logo.webp' %}" alt="MITSUBA" style="height:32px;background:#fff;padding:3px 7px;border-radius:4px;">
+  <a href="{% url 'admin:index' %}">{{ site_header|default:"MITSUBA INDIA PRIVATE LIMITED — Admin" }}</a>
+</div>
+{% endblock %}
+
 {% block extrastyle %}
 {{ block.super }}
 <style>
-  #header { background: #0f294a !important; color: #ffffff !important; border-bottom: 3px solid #2563eb; }
-  #branding h1, #branding h1 a:link, #branding h1 a:visited { color: #ffffff !important; font-weight: 700; }
-  .module h2, .module caption, .inline-group h2 { background: #1e3a8a !important; }
-  div.breadcrumbs { background: #1e3a8a !important; color: #e2e8f0 !important; }
-  .button, input[type=submit], input[type=button], .submit-row input, a.button { background: #1e3a8a !important; }
-  .button.default, input[type=submit].default { background: #0f294a !important; }
+  :root, [data-theme="dark"], [data-theme="light"] {
+    --body-bg: #f4f6f9 !important;
+    --body-fg: #1e293b !important;
+    --darkened-bg: #ffffff !important;
+    --hairline-color: #dbe2ea !important;
+    --border-color: #dbe2ea !important;
+    --link-fg: #1E4497 !important;
+    --link-hover-color: #001242 !important;
+  }
+  body { background: #f4f6f9 !important; color: #1e293b !important; font-family: "Segoe UI", system-ui, -apple-system, sans-serif !important; }
+  #content h1 { color: #001242 !important; font-weight: 700 !important; }
+  #header { background: linear-gradient(135deg, #001242 0%, #1E4497 100%) !important; color: #ffffff !important; border-bottom: 3px solid #A5CD39 !important; padding: 12px 24px !important; }
+  #branding #site-name, #branding #site-name a:link, #branding #site-name a:visited { color: #ffffff !important; font-weight: 700; font-size: 17px; text-decoration: none; }
+  #user-tools a:hover { color: #A5CD39 !important; }
+  .module, #content-related .module { background: #ffffff !important; border: 1px solid #dbe2ea !important; border-radius: 8px !important; overflow: hidden; box-shadow: 0 1px 3px rgba(0, 18, 66, 0.06) !important; margin-bottom: 16px !important; }
+  .module table, .module tr, .module th, .module td { background: #ffffff !important; color: #1e293b !important; border-color: #e2e8f0 !important; }
+  .module tr:hover th, .module tr:hover td { background: #f8fafc !important; }
+  .module h2, .module caption, .inline-group h2 { background: #1E4497 !important; color: #ffffff !important; font-weight: 700 !important; padding: 10px 14px !important; }
+  div.breadcrumbs { background: #001242 !important; color: #e2e8f0 !important; border-bottom: 1px solid #dbe2ea !important; padding: 10px 24px !important; }
+  div.breadcrumbs a:hover { color: #A5CD39 !important; }
+  .button, input[type=submit], input[type=button], .submit-row input, a.button { background: #1E4497 !important; color: #ffffff !important; border-radius: 4px !important; border: none !important; font-weight: 600 !important; }
+  .button.default, input[type=submit].default { background: #001242 !important; color: #ffffff !important; }
+  a:link, a:visited { color: #1E4497 !important; }
 </style>
 {% endblock %}

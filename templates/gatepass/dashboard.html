@@ -25,7 +25,15 @@
       <td>{{ gp.person_name }}</td>
       <td>{{ gp.from_department.code }}</td>
       <td><span class="badge badge-{{ gp.status }}">{{ gp.get_status_display }}</span></td>
-      <td><a href="{% url 'gatepass:pass_detail' gp.pass_number %}" class="btn btn-primary" style="padding:4px 10px;">Review</a></td>
+      <td>
+        <form method="post" action="{% url 'gatepass:approve_reject' gp.pass_number %}" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          {% csrf_token %}
+          <input type="text" name="remarks" placeholder="Remarks (req. for Reject)" style="padding:4px 8px;border:1px solid #cbd5e1;border-radius:4px;font-size:12px;width:150px;">
+          <button type="submit" name="decision" value="APPROVE" class="btn btn-success" style="padding:4px 10px;">Approve</button>
+          <button type="submit" name="decision" value="REJECT" class="btn btn-danger" style="padding:4px 10px;">Reject</button>
+          <a href="{% url 'gatepass:pass_detail' gp.pass_number %}" class="btn btn-outline" style="padding:4px 8px;">Details</a>
+        </form>
+      </td>
     </tr>
     {% empty %}
     <tr><td colspan="7">No pending approvals.</td></tr>

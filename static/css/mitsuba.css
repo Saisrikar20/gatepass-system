@@ -1,31 +1,116 @@
 :root {
-  --mitsuba-navy: #0f294a;
-  --mitsuba-blue: #1e3a8a;
-  --mitsuba-accent: #2563eb;
-  --mitsuba-bg: #f1f5f9;
+  /* Official Mitsuba Brand Palette */
+  --mitsuba-navy: #001242;
+  --mitsuba-blue: #1E4497;
+  --mitsuba-accent: #A5CD39;
+  --mitsuba-bg: #f4f6f9;
   --mitsuba-card: #ffffff;
-  --mitsuba-border: #cbd5e1;
+  --mitsuba-border: #dbe2ea;
   --mitsuba-text: #1e293b;
+  --mitsuba-muted: #64748b;
+
+  /* 8px Mathematical Spatial Grid */
+  --s1: 8px;
+  --s2: 16px;
+  --s3: 24px;
+  --s4: 32px;
+  --s5: 40px;
+
+  /* Modular Type Scale (1.25x Major Third) & Golden Ratio Line-Height */
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-md: 18px;
+  --text-lg: 22px;
+  --lh-body: 1.618;
+  --lh-heading: 1.25;
+
+  /* Proportional Radii & Elevation */
+  --r-sm: 4px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --shadow-sm: 0 1px 3px rgba(0, 18, 66, 0.06), 0 1px 2px rgba(0, 18, 66, 0.04);
+  --shadow-md: 0 4px 12px rgba(0, 18, 66, 0.08);
 }
+
 * { box-sizing: border-box; }
-body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: var(--mitsuba-bg); color: var(--mitsuba-text); font-size: 14px; }
-.topbar { background: var(--mitsuba-navy); color: #fff; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--mitsuba-accent); }
-.brand-title { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; }
-.brand-sub { font-size: 11px; color: #cbd5e1; }
-.nav-links a, .nav-links button { color: #e2e8f0; text-decoration: none; margin-left: 16px; font-weight: 600; background: none; border: none; cursor: pointer; font-size: 13px; }
-.nav-links a:hover, .nav-links button:hover { color: #fff; text-decoration: underline; }
-.container { max-width: 1120px; margin: 24px auto; padding: 0 16px; }
-.card { background: var(--mitsuba-card); border: 1px solid var(--mitsuba-border); border-radius: 6px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-.card h2 { margin-top: 0; color: var(--mitsuba-navy); border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; font-size: 17px; }
-.btn { display: inline-block; padding: 8px 14px; border-radius: 4px; text-decoration: none; font-weight: 600; font-size: 13px; border: none; cursor: pointer; }
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: var(--mitsuba-bg);
+  color: var(--mitsuba-text);
+  font-size: var(--text-sm);
+  line-height: var(--lh-body);
+}
+
+.topbar {
+  background: var(--mitsuba-navy);
+  color: #fff;
+  padding: var(--s2) var(--s3);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 3px solid var(--mitsuba-accent);
+  box-shadow: var(--shadow-sm);
+}
+.brand-title { font-size: var(--text-md); font-weight: 700; letter-spacing: 0.4px; line-height: var(--lh-heading); }
+.brand-sub { font-size: var(--text-xs); color: #cbd5e1; }
+.nav-links a, .nav-links button {
+  color: #e2e8f0;
+  text-decoration: none;
+  margin-left: var(--s2);
+  font-weight: 600;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: var(--text-sm);
+  transition: color 0.15s ease;
+}
+.nav-links a:hover, .nav-links button:hover { color: var(--mitsuba-accent); }
+
+.container { max-width: 1152px; margin: var(--s3) auto; padding: 0 var(--s2); }
+
+.card {
+  background: var(--mitsuba-card);
+  border: 1px solid var(--mitsuba-border);
+  border-radius: var(--r-md);
+  padding: var(--s3);
+  margin-bottom: var(--s3);
+  box-shadow: var(--shadow-sm);
+}
+.card h2 {
+  margin-top: 0;
+  margin-bottom: var(--s2);
+  color: var(--mitsuba-navy);
+  border-bottom: 2px solid #e2e8f0;
+  padding-bottom: var(--s1);
+  font-size: var(--text-md);
+  line-height: var(--lh-heading);
+}
+
+.btn {
+  display: inline-block;
+  padding: var(--s1) var(--s2);
+  border-radius: var(--r-sm);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: var(--text-sm);
+  border: none;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.1s ease;
+}
+.btn:hover { opacity: 0.92; }
+.btn:active { transform: translateY(1px); }
 .btn-primary { background: var(--mitsuba-blue); color: #fff; }
 .btn-success { background: #15803d; color: #fff; }
 .btn-danger { background: #b91c1c; color: #fff; }
 .btn-outline { background: #fff; color: var(--mitsuba-blue); border: 1px solid var(--mitsuba-blue); }
-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-th, td { border: 1px solid var(--mitsuba-border); padding: 9px 10px; text-align: left; font-size: 13px; }
+
+table { width: 100%; border-collapse: collapse; margin-top: var(--s1); }
+th, td { border: 1px solid var(--mitsuba-border); padding: 10px 12px; text-align: left; font-size: var(--text-sm); }
 th { background: #f8fafc; color: var(--mitsuba-navy); font-weight: 700; }
-.badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+tr:hover td { background: #f8fafc; }
+
+.badge { display: inline-block; padding: 3px 8px; border-radius: var(--r-sm); font-size: var(--text-xs); font-weight: 700; }
 .badge-IN { background: #dbeafe; color: #1e40af; }
 .badge-OUT { background: #fef3c7; color: #92400e; }
 .badge-APPROVED { background: #dcfce7; color: #166534; }
@@ -33,10 +118,32 @@ th { background: #f8fafc; color: var(--mitsuba-navy); font-weight: 700; }
 .badge-PENDING_L1, .badge-PENDING_L2 { background: #fef9c3; color: #854d0e; }
 .badge-ACTIVE_AT_GATE { background: #e0e7ff; color: #3730a3; }
 .badge-COMPLETED { background: #f1f5f9; color: #475569; }
-.alert { padding: 10px 14px; border-radius: 4px; margin-bottom: 14px; background: #eff6ff; border-left: 4px solid var(--mitsuba-accent); }
-.digital-pass-card { max-width: 460px; margin: 20px auto; border: 2px solid var(--mitsuba-navy); border-radius: 8px; overflow: hidden; background: #fff; }
-.digital-pass-header { background: var(--mitsuba-navy); color: #fff; padding: 14px; text-align: center; }
-.digital-pass-body { padding: 18px; }
-.form-grid p { margin-bottom: 12px; }
-.form-grid label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 13px; }
-.form-grid input, .form-grid select, .form-grid textarea { width: 100%; padding: 8px; border: 1px solid var(--mitsuba-border); border-radius: 4px; font-size: 13px; }
+
+.alert { padding: 12px var(--s2); border-radius: var(--r-sm); margin-bottom: var(--s2); background: #eff6ff; border-left: 4px solid var(--mitsuba-blue); }
+
+.digital-pass-card {
+  max-width: 464px;
+  margin: var(--s3) auto;
+  border: 2px solid var(--mitsuba-navy);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: #fff;
+  box-shadow: var(--shadow-md);
+}
+.digital-pass-header { background: var(--mitsuba-navy); color: #fff; padding: var(--s2); text-align: center; border-bottom: 3px solid var(--mitsuba-accent); }
+.digital-pass-body { padding: var(--s3); }
+
+.form-grid p { margin-bottom: var(--s2); }
+.form-grid label { display: block; font-weight: 600; margin-bottom: 4px; font-size: var(--text-sm); color: var(--mitsuba-navy); }
+.form-grid input, .form-grid select, .form-grid textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--mitsuba-border);
+  border-radius: var(--r-sm);
+  font-size: var(--text-sm);
+  transition: border-color 0.15s ease;
+}
+.form-grid input:focus, .form-grid select:focus, .form-grid textarea:focus {
+  outline: none;
+  border-color: var(--mitsuba-blue);
+}

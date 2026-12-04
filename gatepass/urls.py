@@ -4,7 +4,10 @@ from . import views
 app_name = "gatepass"
 
 urlpatterns = [
-    path("", views.dashboard, name="dashboard"),
+    path("", views.home, name="home"),
+    path("dashboard/", views.dashboard, name="dashboard"),
+    path("visitor/", views.visitor_portal, name="visitor_portal"),
+    path("employee/", views.employee_portal, name="employee_portal"),
     path("visitor/new/", views.create_visitor_pass, name="create_visitor"),
     path("outpass/new/", views.create_employee_out_pass, name="create_outpass"),
     path("vehicle/new/", views.create_vehicle_pass, name="create_vehicle"),

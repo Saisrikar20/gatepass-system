@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Welcome - Mitsuba Gatepass System{% endblock %}
+{% block content %}
+<div style="min-height:calc(100vh - 160px);display:flex;align-items:center;justify-content:center;">
+  <div style="width:100%;max-width:720px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;">
+    <a href="{% url 'gatepass:visitor_portal' %}" class="card" style="text-align:center;margin:0;text-decoration:none;color:var(--mitsuba-navy);border:2px solid var(--mitsuba-blue);padding:40px 24px;display:flex;flex-direction:column;align-items:center;gap:16px;transition:transform 0.15s ease;">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#1E4497" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+        <circle cx="12" cy="7" r="4"></circle>
+      </svg>
+      <div style="font-size:22px;font-weight:700;">Visitor</div>
+      <div style="font-size:13px;color:var(--mitsuba-muted);">Tap to get your Digital Visitor Pass</div>
+    </a>
+    <a href="{% url 'accounts:login' %}" class="card" style="text-align:center;margin:0;text-decoration:none;color:var(--mitsuba-navy);border:2px solid var(--mitsuba-navy);padding:40px 24px;display:flex;flex-direction:column;align-items:center;gap:16px;transition:transform 0.15s ease;">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#001242" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+        <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+      </svg>
+      <div style="font-size:22px;font-weight:700;">Employee</div>
+      <div style="font-size:13px;color:var(--mitsuba-muted);">Staff, Approvers &amp; Security Login</div>
+    </a>
+  </div>
+</div>
+{% endblock %}

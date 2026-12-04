@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card" style="max-width:720px;margin:0 auto;">
+  <div style="display:flex;gap:8px;margin-bottom:16px;background:#f1f5f9;padding:4px;border-radius:8px;">
+    <a href="{% url 'gatepass:create_visitor' %}" class="btn btn-primary" style="flex:1;text-align:center;">IN: Visitor Pass</a>
+    {% if user.is_authenticated %}
+    <a href="{% url 'gatepass:create_outpass' %}" class="btn" style="flex:1;text-align:center;color:#475569;background:transparent;">OUT: Employee Pass</a>
+    {% endif %}
+  </div>
   <h2>{{ title }}</h2>
   <form method="post" enctype="multipart/form-data" class="form-grid">
     {% csrf_token %}

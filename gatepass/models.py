@@ -69,7 +69,11 @@ class Gatepass(models.Model):
 
     # Approval & Audit
     prepared_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="prepared_passes"
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="prepared_passes",
     )
     l1_approver = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -91,6 +95,7 @@ class Gatepass(models.Model):
 
     class Meta:
         ordering = ["-pass_number"]
+        verbose_name_plural = "Gatepasses"
 
     def save(self, *args, **kwargs):
         if not self.pass_number:

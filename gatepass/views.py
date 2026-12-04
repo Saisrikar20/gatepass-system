@@ -10,15 +10,27 @@ from .models import Gatepass, GatepassAuditLog
 
 def _log_audit(gatepass, user, action, remarks="", request=None):
     ip = request.META.get("REMOTE_ADDR") if request else None
+    actor = user if (user and user.is_authenticated) else None
     GatepassAuditLog.objects.create(
-        gatepass=gatepass, actor=user, action=action, remarks=remarks, ip_address=ip
+        gatepass=gatepass, actor=actor, action=action, remarks=remarks, ip_address=ip
     )
+
+
+def home(request):
+    if request.user.is_authenticated:
+        return redirect("gatepass:dashboard")
+    return render(request, "gatepass/home.html")
 
 
 @login_required
 def dashboard(request):
     user = request.user
-    my_passes = Gatepass.objects.filter(prepared_by=user)[:15]
+    if user.role == user.Role.ADMIN or user.is_staff:
+        my_passes = Gatepass.objects.all()[:15]
+    else:
+        my_passes = Gatepass.objects.filter(
+            Q(prepared_by=user) | Q(l1_approver=user) | Q(l2_approver=user)
+        ).distinct()[:15]
     pending_approvals = Gatepass.objects.none()
 
     if user.is_approver:
@@ -47,22 +59,44 @@ def _handle_create(request, form_class, template_name, title):
         form = form_class(request.POST, request.FILES)
         if form.is_valid():
             gp = form.save(commit=False)
-            gp.prepared_by = request.user
+            gp.prepared_by = request.user if request.user.is_authenticated else None
             gp.save()
             _log_audit(gp, request.user, "CREATED", f"{gp.get_category_display()} submitted", request)
             messages.success(request, f"Gatepass #{gp.pass_number} created successfully.")
             if gp.has_digital_pass:
+                if not request.user.is_authenticated:
+                    request.session["my_visitor_pass"] = gp.pass_number
                 return redirect("gatepass:visitor_digital_pass", pass_number=gp.pass_number)
             return redirect("gatepass:pass_detail", pass_number=gp.pass_number)
     else:
-        initial = {"from_department": request.user.department}
-        if form_class is EmployeeOutPassForm:
+        initial = {"from_department": request.user.department} if request.user.is_authenticated else {}
+        if form_class is EmployeeOutPassForm and request.user.is_authenticated:
             initial["person_name"] = request.user.get_full_name() or request.user.username
         form = form_class(initial=initial)
     return render(request, template_name, {"form": form, "title": title})
 
 
+def visitor_portal(request):
+    if request.user.is_authenticated:
+        visitor_passes = Gatepass.objects.filter(category=Gatepass.PassCategory.VISITOR)[:20]
+    else:
+        my_pass_no = request.session.get("my_visitor_pass")
+        visitor_passes = (
+            Gatepass.objects.filter(pass_number=my_pass_no, category=Gatepass.PassCategory.VISITOR)
+            if my_pass_no
+            else Gatepass.objects.none()
+        )
+    return render(request, "gatepass/visitor_portal.html", {"visitor_passes": visitor_passes})
+
+
 @login_required
+def employee_portal(request):
+    employee_passes = Gatepass.objects.filter(
+        category__in=[Gatepass.PassCategory.EMPLOYEE_OUT, Gatepass.PassCategory.VEHICLE]
+    )[:20]
+    return render(request, "gatepass/employee_portal.html", {"employee_passes": employee_passes})
+
+
 def create_visitor_pass(request):
     return _handle_create(request, VisitorPassForm, "gatepass/visitor_form.html", "New Visitor Gatepass (IN)")
 
@@ -83,9 +117,11 @@ def pass_detail(request, pass_number):
     return render(request, "gatepass/pass_detail.html", {"gp": gp})
 
 
-@login_required
 def visitor_digital_pass(request, pass_number):
     gp = get_object_or_404(Gatepass, pass_number=pass_number)
+    if not request.user.is_authenticated and request.session.get("my_visitor_pass") != gp.pass_number:
+        messages.error(request, "Access denied: you can only view your own visitor pass on this device.")
+        return redirect("gatepass:visitor_portal")
     if not gp.has_digital_pass:
         messages.info(request, "Digital Pass is generated for Visitors only. Showing standard Out Pass.")
         return redirect("gatepass:pass_detail", pass_number=gp.pass_number)

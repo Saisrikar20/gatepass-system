@@ -1,33 +1,70 @@
 {% extends "base.html" %}
+{% load static %}
 {% block content %}
-<div class="digital-pass-card">
-  <div class="digital-pass-header">
-    <div style="font-size:15px;font-weight:700;">MITSUBA INDIA PRIVATE LIMITED</div>
-    <div style="font-size:11px;color:#cbd5e1;">D8, Sipcot Industrial Complex, Gummidipoondi - 601 201</div>
-    <div style="margin-top:8px;font-size:14px;font-weight:700;background:#2563eb;display:inline-block;padding:3px 12px;border-radius:4px;">
-      DIGITAL VISITOR PASS #{{ gp.pass_number }}
+<div style="max-width:420px;margin:24px auto;border-radius:16px;overflow:hidden;background:#ffffff;box-shadow:0 12px 32px rgba(0,18,66,0.14);border:1px solid #dbe2ea;position:relative;">
+  {% if gp.status == "PENDING_L1" or gp.status == "PENDING_L2" or gp.status == "REJECTED" or gp.status == "CANCELLED" %}
+  <div style="position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:10;display:flex;flex-wrap:wrap;align-content:space-around;justify-content:space-around;padding:12px;">
+    {% for _ in "123456" %}
+    <div style="transform:rotate(-28deg);font-size:20px;font-weight:800;color:rgba(185,28,28,0.13);white-space:nowrap;letter-spacing:2px;text-transform:uppercase;margin:22px 10px;">
+      {{ gp.get_status_display }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div style="background:linear-gradient(135deg,#001242 0%,#1E4497 100%);color:#fff;padding:20px 24px;border-bottom:4px solid #A5CD39;display:flex;justify-content:space-between;align-items:center;">
+    <div>
+      <img src="{% static 'img/mitsuba-logo.webp' %}" alt="MITSUBA" style="height:28px;background:#fff;padding:3px 7px;border-radius:4px;margin-bottom:6px;">
+      <div style="font-size:11px;color:#cbd5e1;letter-spacing:0.3px;">Gummidipoondi Plant • Visitor Pass</div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:10px;text-transform:uppercase;color:#A5CD39;font-weight:700;letter-spacing:1px;">Pass No.</div>
+      <div style="font-size:22px;font-weight:800;line-height:1.1;">#{{ gp.pass_number }}</div>
     </div>
   </div>
-  <div class="digital-pass-body">
-    <div style="text-align:center;margin-bottom:14px;">
+
+  <div style="padding:24px;">
+    <div style="text-align:center;margin-bottom:20px;padding-bottom:18px;border-bottom:1px solid #e2e8f0;">
       {% if gp.visitor_photo %}
-        <img src="{{ gp.visitor_photo.url }}" alt="Visitor Photo" style="width:140px;height:140px;object-fit:cover;border-radius:8px;border:2px solid #0f294a;">
+        <img src="{{ gp.visitor_photo.url }}" alt="Visitor Photo" style="width:144px;height:144px;object-fit:cover;border-radius:16px;border:3px solid #1E4497;box-shadow:0 4px 12px rgba(0,18,66,0.12);margin-bottom:12px;">
       {% else %}
-        <div style="width:140px;height:140px;margin:0 auto;background:#e2e8f0;display:flex;align-items:center;justify-content:center;border-radius:8px;color:#64748b;">No Photo</div>
+        <div style="width:144px;height:144px;margin:0 auto 12px auto;background:#f1f5f9;display:flex;align-items:center;justify-content:center;border-radius:16px;color:#94a3b8;font-size:13px;font-weight:600;border:2px dashed #cbd5e1;">No Photo</div>
       {% endif %}
+      <div style="font-size:20px;font-weight:700;color:#001242;line-height:1.2;">{{ gp.person_name }}</div>
+      <div style="font-size:13px;color:#64748b;margin-top:3px;">{{ gp.visitor_company|default:"Individual Visitor" }}</div>
+      <div style="margin-top:8px;">
+        {% if gp.status == "APPROVED" or gp.status == "ACTIVE_AT_GATE" or gp.status == "COMPLETED" %}
+          <span class="badge badge-APPROVED">CONFIRMED</span>
+        {% else %}
+          <span class="badge badge-{{ gp.status }}">{{ gp.get_status_display }}</span>
+        {% endif %}
+      </div>
     </div>
-    <table>
-      <tr><th>Visitor Name</th><td><strong>{{ gp.person_name }}</strong></td></tr>
-      <tr><th>Company</th><td>{{ gp.visitor_company|default:"-" }}</td></tr>
-      <tr><th>Phone</th><td>{{ gp.visitor_phone|default:"-" }}</td></tr>
-      <tr><th>Host / Dept.</th><td>{{ gp.host_employee|default:"-" }} ({{ gp.from_department.code }})</td></tr>
-      <tr><th>Purpose</th><td>{{ gp.purpose }}</td></tr>
-      <tr><th>Date</th><td>{{ gp.date }}</td></tr>
-      <tr><th>Status</th><td><span class="badge badge-{{ gp.status }}">{{ gp.get_status_display }}</span></td></tr>
-    </table>
-    <div style="margin-top:14px;text-align:center;">
-      <a href="{% url 'gatepass:pass_detail' gp.pass_number %}" class="btn btn-outline">View Approval &amp; Audit Log</a>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;font-size:13px;">
+      <div>
+        <div style="font-size:10px;text-transform:uppercase;color:#64748b;font-weight:700;letter-spacing:0.6px;">Host / Dept</div>
+        <div style="font-weight:600;color:#1e293b;margin-top:2px;">{{ gp.host_employee|default:"-" }} ({{ gp.from_department.code }})</div>
+      </div>
+      <div>
+        <div style="font-size:10px;text-transform:uppercase;color:#64748b;font-weight:700;letter-spacing:0.6px;">Date</div>
+        <div style="font-weight:600;color:#1e293b;margin-top:2px;">{{ gp.date }}</div>
+      </div>
+      <div>
+        <div style="font-size:10px;text-transform:uppercase;color:#64748b;font-weight:700;letter-spacing:0.6px;">Phone</div>
+        <div style="font-weight:600;color:#1e293b;margin-top:2px;">{{ gp.visitor_phone|default:"-" }}</div>
+      </div>
+      <div>
+        <div style="font-size:10px;text-transform:uppercase;color:#64748b;font-weight:700;letter-spacing:0.6px;">Purpose</div>
+        <div style="font-weight:600;color:#1e293b;margin-top:2px;">{{ gp.purpose }}</div>
+      </div>
     </div>
+
+    {% if user.is_authenticated %}
+    <div style="margin-top:20px;padding-top:16px;border-top:1px solid #e2e8f0;text-align:center;">
+      <a href="{% url 'gatepass:pass_detail' gp.pass_number %}" class="btn btn-outline" style="width:100%;">View Approval &amp; Audit Log</a>
+    </div>
+    {% endif %}
   </div>
 </div>
 {% endblock %}
