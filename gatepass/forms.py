@@ -40,6 +40,15 @@ class VisitorPassForm(forms.ModelForm):
 
 
 class EmployeeOutPassForm(forms.ModelForm):
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+        if user is not None:
+            self.initial["person_name"] = user.get_full_name() or user.username
+            self.initial["from_department"] = user.department
+            self.fields["person_name"].disabled = True
+            self.fields["from_department"].disabled = True
+
     class Meta:
         model = Gatepass
         fields = [
@@ -57,6 +66,15 @@ class EmployeeOutPassForm(forms.ModelForm):
             "expected_out_time": forms.DateTimeInput(attrs={"type": "datetime-local"}),
             "expected_return_time": forms.DateTimeInput(attrs={"type": "datetime-local"}),
         }
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if self.user is not None and self.user.department_id is None:
+            self.add_error(
+                "from_department",
+                "Your account needs a department assigned before you can submit an out pass.",
+            )
+        return cleaned_data
 
     def save(self, commit=True):
         instance = super().save(commit=False)

@@ -1,8 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card" style="max-width:680px;margin:0 auto;">
+  <a href="{% url 'gatepass:employee_portal' %}" class="btn btn-outline" style="margin-bottom:16px;">&larr; Back to Employee Portal</a>
   <div style="display:flex;gap:8px;margin-bottom:16px;background:#f1f5f9;padding:4px;border-radius:8px;">
+    {% if user.role != "REQUESTER" and user.role != "HOD" and user.role != "HR" %}
     <a href="{% url 'gatepass:create_visitor' %}" class="btn" style="flex:1;text-align:center;color:#475569;background:transparent;">IN: Visitor Pass</a>
+    {% endif %}
     <a href="{% url 'gatepass:create_outpass' %}" class="btn btn-primary" style="flex:1;text-align:center;">OUT: Employee Pass</a>
   </div>
   <h2>{{ title }}</h2>

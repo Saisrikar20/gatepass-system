@@ -55,11 +55,20 @@ def dashboard(request):
 
 
 def _handle_create(request, form_class, template_name, title):
+    form_kwargs = {}
+    if form_class is EmployeeOutPassForm:
+        form_kwargs["user"] = request.user
+
     if request.method == "POST":
-        form = form_class(request.POST, request.FILES)
+        form = form_class(request.POST, request.FILES, **form_kwargs)
         if form.is_valid():
             gp = form.save(commit=False)
             gp.prepared_by = request.user if request.user.is_authenticated else None
+            if (
+                form_class is EmployeeOutPassForm
+                and request.user.role == request.user.Role.HR
+            ):
+                gp.status = Gatepass.Status.PENDING_L2
             gp.save()
             _log_audit(gp, request.user, "CREATED", f"{gp.get_category_display()} submitted", request)
             messages.success(request, f"Gatepass #{gp.pass_number} created successfully.")
@@ -72,7 +81,7 @@ def _handle_create(request, form_class, template_name, title):
         initial = {"from_department": request.user.department} if request.user.is_authenticated else {}
         if form_class is EmployeeOutPassForm and request.user.is_authenticated:
             initial["person_name"] = request.user.get_full_name() or request.user.username
-        form = form_class(initial=initial)
+        form = form_class(initial=initial, **form_kwargs)
     return render(request, template_name, {"form": form, "title": title})
 
 
@@ -98,6 +107,13 @@ def employee_portal(request):
 
 
 def create_visitor_pass(request):
+    if request.user.is_authenticated and request.user.role in {
+        request.user.Role.REQUESTER,
+        request.user.Role.HOD,
+        request.user.Role.HR,
+    }:
+        messages.error(request, "Visitor gatepass registration is not available for your role.")
+        return redirect("gatepass:dashboard")
     return _handle_create(request, VisitorPassForm, "gatepass/visitor_form.html", "New Visitor Gatepass (IN)")
 
 
@@ -141,7 +157,12 @@ def approve_or_reject_pass(request, pass_number):
                 if request.user.role not in {request.user.Role.HOD, request.user.Role.LOGISTICS, request.user.Role.ADMIN}:
                     raise PermissionDenied("Only HOD/Logistics/Admin can perform L1 approval.")
                 gp.l1_approver = request.user
-                gp.status = Gatepass.Status.PENDING_L2 if gp.requires_l2 else Gatepass.Status.APPROVED
+                l1_approver_submitted_pass = gp.prepared_by_id == request.user.id
+                gp.status = (
+                    Gatepass.Status.PENDING_L2
+                    if gp.requires_l2 or l1_approver_submitted_pass
+                    else Gatepass.Status.APPROVED
+                )
                 _log_audit(gp, request.user, "L1_APPROVED", remarks, request)
             elif gp.status == Gatepass.Status.PENDING_L2:
                 if request.user.role not in {request.user.Role.HR, request.user.Role.ADMIN}:

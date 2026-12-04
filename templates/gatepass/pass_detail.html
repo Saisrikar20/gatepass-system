@@ -1,6 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card">
+  {% if user.is_approver %}
+  <a href="{% url 'gatepass:dashboard' %}" class="btn btn-outline" style="margin-bottom:16px;">&larr; Back to Approvals</a>
+  {% else %}
+  <a href="{% url 'gatepass:employee_portal' %}" class="btn btn-outline" style="margin-bottom:16px;">&larr; Back to Employee Portal</a>
+  {% endif %}
   <h2>Gatepass #{{ gp.pass_number }} — {{ gp.get_category_display }}</h2>
   <table>
     <tr><th>System</th><td><span class="badge badge-{{ gp.system_type }}">{{ gp.get_system_type_display }}</span></td><th>Date</th><td>{{ gp.date }}</td></tr>

@@ -3,7 +3,9 @@
 <div class="card">
   <h2>Quick Actions (2-System Gatepass)</h2>
   <div style="display:flex;gap:12px;flex-wrap:wrap;">
+    {% if user.role != "REQUESTER" and user.role != "HOD" and user.role != "HR" %}
     <a href="{% url 'gatepass:create_visitor' %}" class="btn btn-primary">+ IN: Visitor Gatepass (Digital Pass)</a>
+    {% endif %}
     <a href="{% url 'gatepass:create_outpass' %}" class="btn btn-outline">+ OUT: Employee Out Pass</a>
     <a href="{% url 'gatepass:create_vehicle' %}" class="btn btn-outline">+ Vehicle / Fleet Pass</a>
     {% if user.is_security %}
