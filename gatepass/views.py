@@ -138,19 +138,27 @@ def approve_or_reject_pass(request, pass_number):
         remarks = request.POST.get("remarks", "").strip()
         if decision == "APPROVE":
             if gp.status == Gatepass.Status.PENDING_L1:
+                if request.user.role not in {request.user.Role.HOD, request.user.Role.LOGISTICS, request.user.Role.ADMIN}:
+                    raise PermissionDenied("Only HOD/Logistics/Admin can perform L1 approval.")
                 gp.l1_approver = request.user
                 gp.status = Gatepass.Status.PENDING_L2 if gp.requires_l2 else Gatepass.Status.APPROVED
                 _log_audit(gp, request.user, "L1_APPROVED", remarks, request)
             elif gp.status == Gatepass.Status.PENDING_L2:
+                if request.user.role not in {request.user.Role.HR, request.user.Role.ADMIN}:
+                    raise PermissionDenied("Only HR/Admin can perform L2 approval.")
                 gp.l2_approver = request.user
                 gp.status = Gatepass.Status.APPROVED
                 _log_audit(gp, request.user, "L2_APPROVED", remarks, request)
             gp.save()
             messages.success(request, f"Pass #{gp.pass_number} approved.")
         elif decision == "REJECT":
+            if gp.status == Gatepass.Status.PENDING_L1 and request.user.role not in {request.user.Role.HOD, request.user.Role.LOGISTICS, request.user.Role.ADMIN}:
+                raise PermissionDenied("Only HOD/Logistics/Admin can reject at L1.")
+            if gp.status == Gatepass.Status.PENDING_L2 and request.user.role not in {request.user.Role.HR, request.user.Role.ADMIN}:
+                raise PermissionDenied("Only HR/Admin can reject at L2.")
             if not remarks:
                 messages.error(request, "Rejection reason is mandatory.")
-                return redirect("gatepass:pass_detail", pass_number=gp.pass_number)
+                return redirect(request.META.get("HTTP_REFERER") or "gatepass:dashboard")
             gp.status = Gatepass.Status.REJECTED
             gp.rejection_reason = remarks
             gp.save()
