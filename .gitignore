@@ -1,5 +1,6 @@
 # Virtual environments
 .venv/
+.venv-django/
 venv/
 env/
 ENV/
