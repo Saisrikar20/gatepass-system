@@ -1,0 +1,40 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Mitsuba Gatepass System{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/mitsuba.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="brand-title">MITSUBA INDIA PRIVATE LIMITED</div>
+      <div class="brand-sub">D8, Sipcot Industrial Complex, Gummidipoondi - 601 201 | Internal Gatepass System</div>
+    </div>
+    {% if user.is_authenticated %}
+    <nav class="nav-links" style="display:flex;align-items:center;">
+      <span style="font-size:12px;color:#93c5fd;">{{ user.get_full_name|default:user.username }} ({{ user.get_role_display }})</span>
+      <a href="{% url 'gatepass:dashboard' %}">Dashboard</a>
+      {% if user.is_security %}
+      <a href="{% url 'gatepass:security_console' %}">Security Gate Console</a>
+      {% endif %}
+      {% if user.is_staff %}
+      <a href="/admin/">Admin</a>
+      {% endif %}
+      <form method="post" action="{% url 'accounts:logout' %}" style="display:inline;">
+        {% csrf_token %}
+        <button type="submit">Logout</button>
+      </form>
+    </nav>
+    {% endif %}
+  </header>
+  <main class="container">
+    {% for message in messages %}
+      <div class="alert">{{ message }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

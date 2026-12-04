@@ -1,0 +1,16 @@
+from django.urls import path
+from . import views
+
+app_name = "gatepass"
+
+urlpatterns = [
+    path("", views.dashboard, name="dashboard"),
+    path("visitor/new/", views.create_visitor_pass, name="create_visitor"),
+    path("outpass/new/", views.create_employee_out_pass, name="create_outpass"),
+    path("vehicle/new/", views.create_vehicle_pass, name="create_vehicle"),
+    path("pass/<int:pass_number>/", views.pass_detail, name="pass_detail"),
+    path("pass/<int:pass_number>/digital/", views.visitor_digital_pass, name="visitor_digital_pass"),
+    path("pass/<int:pass_number>/action/", views.approve_or_reject_pass, name="approve_reject"),
+    path("security/", views.security_console, name="security_console"),
+    path("security/<int:pass_number>/gate/", views.security_gate_action, name="security_gate_action"),
+]

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>Security Gate Console (100% Digital)</h2>
+  <form method="get" style="display:flex;gap:8px;">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search Pass No., Name, or Van/Car No..." style="flex:1;padding:8px;border:1px solid #cbd5e1;border-radius:4px;">
+    <button type="submit" class="btn btn-primary">Search</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Ready for Gate Action (Approved)</h2>
+  <table>
+    <tr><th>Pass No.</th><th>System</th><th>Name</th><th>Vehicle</th><th>Action</th></tr>
+    {% for gp in ready_passes %}
+    <tr>
+      <td><strong>#{{ gp.pass_number }}</strong></td>
+      <td><span class="badge badge-{{ gp.system_type }}">{{ gp.system_type }}</span> {{ gp.get_category_display }}</td>
+      <td>{{ gp.person_name }}</td>
+      <td>{{ gp.vehicle_no|default:"-" }}</td>
+      <td>
+        <form method="post" action="{% url 'gatepass:security_gate_action' gp.pass_number %}" style="display:flex;gap:6px;align-items:center;">
+          {% csrf_token %}
+          <input type="hidden" name="gate_action" value="CHECK_IN_OR_OUT">
+          {% if gp.vehicle_no or gp.category == "VEHICLE" %}
+          <input type="number" name="km_out" placeholder="Km Out" required style="width:90px;padding:4px;">
+          {% endif %}
+          <button type="submit" class="btn btn-success" style="padding:5px 10px;">Log Entry / Exit</button>
+        </form>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5">No approved passes waiting at gate.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <h2>Currently Inside / Out (Active at Gate)</h2>
+  <table>
+    <tr><th>Pass No.</th><th>System</th><th>Name</th><th>Km Out</th><th>Action</th></tr>
+    {% for gp in active_passes %}
+    <tr {% if gp.is_overdue %}style="background:#fef2f2;"{% endif %}>
+      <td><strong>#{{ gp.pass_number }}</strong> {% if gp.is_overdue %}<span class="badge badge-REJECTED">OVERDUE</span>{% endif %}</td>
+      <td><span class="badge badge-{{ gp.system_type }}">{{ gp.system_type }}</span> {{ gp.get_category_display }}</td>
+      <td>{{ gp.person_name }}</td>
+      <td>{{ gp.km_out|default:"-" }}</td>
+      <td>
+        <form method="post" action="{% url 'gatepass:security_gate_action' gp.pass_number %}" style="display:flex;gap:6px;align-items:center;">
+          {% csrf_token %}
+          <input type="hidden" name="gate_action" value="CLOSE">
+          {% if gp.km_out is not None %}
+          <input type="number" name="km_in" placeholder="Km In" required style="width:90px;padding:4px;">
+          {% endif %}
+          <button type="submit" class="btn btn-primary" style="padding:5px 10px;">Log Return / Close</button>
+        </form>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5">No active passes at gate.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

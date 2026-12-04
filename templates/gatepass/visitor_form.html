@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:720px;margin:0 auto;">
+  <h2>{{ title }}</h2>
+  <form method="post" enctype="multipart/form-data" class="form-grid">
+    {% csrf_token %}
+    {{ form.webcam_photo_data }}
+    <div style="background:#f8fafc;border:1px solid #cbd5e1;padding:12px;border-radius:6px;margin-bottom:16px;">
+      <strong>Visitor Photo Identification (Webcam or File Upload)</strong>
+      <div style="display:flex;gap:12px;align-items:center;margin-top:8px;flex-wrap:wrap;">
+        <video id="cam" width="200" height="150" autoplay style="border:1px solid #94a3b8;background:#000;"></video>
+        <canvas id="snap" width="200" height="150" style="display:none;border:1px solid #16a34a;"></canvas>
+        <div>
+          <button type="button" class="btn btn-outline" onclick="startCam()">Start Webcam</button>
+          <button type="button" class="btn btn-primary" onclick="takeSnap()">Capture Photo</button>
+        </div>
+      </div>
+    </div>
+    {{ form.as_p }}
+    <button type="submit" class="btn btn-primary">Submit Visitor Gatepass</button>
+  </form>
+</div>
+<script>
+async function startCam() {
+  const video = document.getElementById('cam');
+  const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+  video.srcObject = stream;
+}
+function takeSnap() {
+  const video = document.getElementById('cam');
+  const canvas = document.getElementById('snap');
+  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+  canvas.style.display = 'block';
+  document.getElementById('id_webcam_photo_data').value = canvas.toDataURL('image/jpeg', 0.85);
+}
+</script>
+{% endblock %}

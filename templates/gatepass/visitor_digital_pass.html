@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="digital-pass-card">
+  <div class="digital-pass-header">
+    <div style="font-size:15px;font-weight:700;">MITSUBA INDIA PRIVATE LIMITED</div>
+    <div style="font-size:11px;color:#cbd5e1;">D8, Sipcot Industrial Complex, Gummidipoondi - 601 201</div>
+    <div style="margin-top:8px;font-size:14px;font-weight:700;background:#2563eb;display:inline-block;padding:3px 12px;border-radius:4px;">
+      DIGITAL VISITOR PASS #{{ gp.pass_number }}
+    </div>
+  </div>
+  <div class="digital-pass-body">
+    <div style="text-align:center;margin-bottom:14px;">
+      {% if gp.visitor_photo %}
+        <img src="{{ gp.visitor_photo.url }}" alt="Visitor Photo" style="width:140px;height:140px;object-fit:cover;border-radius:8px;border:2px solid #0f294a;">
+      {% else %}
+        <div style="width:140px;height:140px;margin:0 auto;background:#e2e8f0;display:flex;align-items:center;justify-content:center;border-radius:8px;color:#64748b;">No Photo</div>
+      {% endif %}
+    </div>
+    <table>
+      <tr><th>Visitor Name</th><td><strong>{{ gp.person_name }}</strong></td></tr>
+      <tr><th>Company</th><td>{{ gp.visitor_company|default:"-" }}</td></tr>
+      <tr><th>Phone</th><td>{{ gp.visitor_phone|default:"-" }}</td></tr>
+      <tr><th>Host / Dept.</th><td>{{ gp.host_employee|default:"-" }} ({{ gp.from_department.code }})</td></tr>
+      <tr><th>Purpose</th><td>{{ gp.purpose }}</td></tr>
+      <tr><th>Date</th><td>{{ gp.date }}</td></tr>
+      <tr><th>Status</th><td><span class="badge badge-{{ gp.status }}">{{ gp.get_status_display }}</span></td></tr>
+    </table>
+    <div style="margin-top:14px;text-align:center;">
+      <a href="{% url 'gatepass:pass_detail' gp.pass_number %}" class="btn btn-outline">View Approval &amp; Audit Log</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

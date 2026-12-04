@@ -1,0 +1,42 @@
+:root {
+  --mitsuba-navy: #0f294a;
+  --mitsuba-blue: #1e3a8a;
+  --mitsuba-accent: #2563eb;
+  --mitsuba-bg: #f1f5f9;
+  --mitsuba-card: #ffffff;
+  --mitsuba-border: #cbd5e1;
+  --mitsuba-text: #1e293b;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: var(--mitsuba-bg); color: var(--mitsuba-text); font-size: 14px; }
+.topbar { background: var(--mitsuba-navy); color: #fff; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--mitsuba-accent); }
+.brand-title { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; }
+.brand-sub { font-size: 11px; color: #cbd5e1; }
+.nav-links a, .nav-links button { color: #e2e8f0; text-decoration: none; margin-left: 16px; font-weight: 600; background: none; border: none; cursor: pointer; font-size: 13px; }
+.nav-links a:hover, .nav-links button:hover { color: #fff; text-decoration: underline; }
+.container { max-width: 1120px; margin: 24px auto; padding: 0 16px; }
+.card { background: var(--mitsuba-card); border: 1px solid var(--mitsuba-border); border-radius: 6px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+.card h2 { margin-top: 0; color: var(--mitsuba-navy); border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; font-size: 17px; }
+.btn { display: inline-block; padding: 8px 14px; border-radius: 4px; text-decoration: none; font-weight: 600; font-size: 13px; border: none; cursor: pointer; }
+.btn-primary { background: var(--mitsuba-blue); color: #fff; }
+.btn-success { background: #15803d; color: #fff; }
+.btn-danger { background: #b91c1c; color: #fff; }
+.btn-outline { background: #fff; color: var(--mitsuba-blue); border: 1px solid var(--mitsuba-blue); }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+th, td { border: 1px solid var(--mitsuba-border); padding: 9px 10px; text-align: left; font-size: 13px; }
+th { background: #f8fafc; color: var(--mitsuba-navy); font-weight: 700; }
+.badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; }
+.badge-IN { background: #dbeafe; color: #1e40af; }
+.badge-OUT { background: #fef3c7; color: #92400e; }
+.badge-APPROVED { background: #dcfce7; color: #166534; }
+.badge-REJECTED { background: #fee2e2; color: #991b1b; }
+.badge-PENDING_L1, .badge-PENDING_L2 { background: #fef9c3; color: #854d0e; }
+.badge-ACTIVE_AT_GATE { background: #e0e7ff; color: #3730a3; }
+.badge-COMPLETED { background: #f1f5f9; color: #475569; }
+.alert { padding: 10px 14px; border-radius: 4px; margin-bottom: 14px; background: #eff6ff; border-left: 4px solid var(--mitsuba-accent); }
+.digital-pass-card { max-width: 460px; margin: 20px auto; border: 2px solid var(--mitsuba-navy); border-radius: 8px; overflow: hidden; background: #fff; }
+.digital-pass-header { background: var(--mitsuba-navy); color: #fff; padding: 14px; text-align: center; }
+.digital-pass-body { padding: 18px; }
+.form-grid p { margin-bottom: 12px; }
+.form-grid label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 13px; }
+.form-grid input, .form-grid select, .form-grid textarea { width: 100%; padding: 8px; border: 1px solid var(--mitsuba-border); border-radius: 4px; font-size: 13px; }

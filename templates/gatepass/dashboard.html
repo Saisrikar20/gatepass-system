@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>Quick Actions (2-System Gatepass)</h2>
+  <div style="display:flex;gap:12px;flex-wrap:wrap;">
+    <a href="{% url 'gatepass:create_visitor' %}" class="btn btn-primary">+ IN: Visitor Gatepass (Digital Pass)</a>
+    <a href="{% url 'gatepass:create_outpass' %}" class="btn btn-outline">+ OUT: Employee Out Pass</a>
+    <a href="{% url 'gatepass:create_vehicle' %}" class="btn btn-outline">+ Vehicle / Fleet Pass</a>
+    {% if user.is_security %}
+    <a href="{% url 'gatepass:security_console' %}" class="btn btn-success">Open Security Gate Console ({{ ready_count }} Ready / {{ active_count }} Active)</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if user.is_approver %}
+<div class="card">
+  <h2>Pending Approvals Queue</h2>
+  <table>
+    <tr><th>Pass No.</th><th>System</th><th>Category</th><th>Name</th><th>Dept.</th><th>Status</th><th>Action</th></tr>
+    {% for gp in pending_approvals %}
+    <tr>
+      <td><strong>#{{ gp.pass_number }}</strong></td>
+      <td><span class="badge badge-{{ gp.system_type }}">{{ gp.system_type }}</span></td>
+      <td>{{ gp.get_category_display }}</td>
+      <td>{{ gp.person_name }}</td>
+      <td>{{ gp.from_department.code }}</td>
+      <td><span class="badge badge-{{ gp.status }}">{{ gp.get_status_display }}</span></td>
+      <td><a href="{% url 'gatepass:pass_detail' gp.pass_number %}" class="btn btn-primary" style="padding:4px 10px;">Review</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="7">No pending approvals.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>My Recent Gatepasses</h2>
+  <table>
+    <tr><th>Pass No.</th><th>System</th><th>Category</th><th>Name</th><th>Date</th><th>Status</th><th>View</th></tr>
+    {% for gp in my_passes %}
+    <tr>
+      <td><strong>#{{ gp.pass_number }}</strong></td>
+      <td><span class="badge badge-{{ gp.system_type }}">{{ gp.system_type }}</span></td>
+      <td>{{ gp.get_category_display }}</td>
+      <td>{{ gp.person_name }}</td>
+      <td>{{ gp.date }}</td>
+      <td><span class="badge badge-{{ gp.status }}">{{ gp.get_status_display }}</span></td>
+      <td>
+        {% if gp.has_digital_pass %}
+        <a href="{% url 'gatepass:visitor_digital_pass' gp.pass_number %}" class="btn btn-outline" style="padding:4px 10px;">Digital Pass</a>
+        {% else %}
+        <a href="{% url 'gatepass:pass_detail' gp.pass_number %}" class="btn btn-outline" style="padding:4px 10px;">Details</a>
+        {% endif %}
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="7">No gatepasses created yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}
