@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import csrf_field %}
+
+{% block title %}Staff &amp; User Management{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <h1>Staff &amp; User Management</h1>
+  <p class="subtitle">Create Security or Admin accounts, unlock locked logins, and manage account status.</p>
+</section>
+
+<section class="card">
+  <header class="card-header">
+    <h2>Create Staff Account (Security or Admin)</h2>
+  </header>
+
+  <form method="post" action="{{ url_for('admin.users_list') }}" class="stack-form">
+    {{ csrf_field(csrf_token()) }}
+
+    <div class="form-grid">
+      <div class="form-field">
+        <label for="staff-name">Full Name</label>
+        <input id="staff-name" name="full_name" type="text" maxlength="120" required>
+      </div>
+
+      <div class="form-field">
+        <label for="staff-email">Email Address</label>
+        <input id="staff-email" name="email" type="email" maxlength="254" required>
+      </div>
+
+      <div class="form-field">
+        <label for="staff-phone">Phone Number <span class="optional">(Optional)</span></label>
+        <input id="staff-phone" name="phone" type="tel" maxlength="30">
+      </div>
+
+      <div class="form-field">
+        <label for="staff-role">Account Role</label>
+        <select id="staff-role" name="role" required>
+          <option value="security">Security Officer</option>
+          <option value="admin">Administrator</option>
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label for="staff-password">Initial Password</label>
+        <input
+          id="staff-password"
+          name="password"
+          type="password"
+          minlength="10"
+          aria-describedby="staff-password-hint"
+          required
+        >
+        <small id="staff-password-hint" class="field-hint">
+          Minimum 10 characters; no leading or trailing spaces.
+        </small>
+      </div>
+
+      <div class="form-field">
+        <label for="staff-confirm-password">Confirm Password</label>
+        <input id="staff-confirm-password" name="confirm_password" type="password" minlength="10" required>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Create Staff Account</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <header class="card-header">
+    <h2>Registered Accounts</h2>
+    <form method="get" action="{{ url_for('admin.users_list') }}" class="filter-form">
+      <div class="form-field">
+        <label for="user-role-filter">Filter by Role</label>
+        <select id="user-role-filter" name="role">
+          <option value="">All Roles</option>
+          {% for r in ['admin', 'security', 'visitor'] %}
+          <option value="{{ r }}" {% if role_filter == r %}selected{% endif %}>{{ r|capitalize }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-actions">
+        <button type="submit" class="btn btn-secondary">Filter</button>
+        <a class="btn btn-secondary" href="{{ url_for('admin.users_list') }}">Reset</a>
+      </div>
+    </form>
+  </header>
+
+  {% if users %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Name &amp; Email</th>
+          <th scope="col">Role</th>
+          <th scope="col">Status</th>
+          <th scope="col">Login Security</th>
+          <th scope="col">Last Login (UTC)</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>
+            <strong>{{ u['full_name'] }}</strong>
+            <div class="meta-text">{{ u['email'] }}</div>
+          </td>
+          <td><span class="role-tag role-{{ u['role'] }}">{{ u['role']|upper }}</span></td>
+          <td>
+            {% if u['is_active'] == 1 %}
+              <span class="badge badge-approved">ACTIVE</span>
+            {% else %}
+              <span class="badge badge-rejected">DISABLED</span>
+            {% endif %}
+          </td>
+          <td>
+            <div>Failed attempts: {{ u['failed_login_attempts'] }}</div>
+            {% if u['locked_until'] %}
+            <div class="meta-text">Locked until {{ u['locked_until'] }}</div>
+            {% endif %}
+          </td>
+          <td>{{ u['last_login_at'] or 'Never' }}</td>
+          <td>
+            <div class="action-row">
+              {% if u['failed_login_attempts'] > 0 or u['locked_until'] %}
+              <form method="post" action="{{ url_for('admin.unlock_user', user_id=u['id']) }}" class="inline-form">
+                {{ csrf_field(csrf_token()) }}
+                <button type="submit" class="btn btn-secondary btn-sm">Unlock</button>
+              </form>
+              {% endif %}
+
+              {% if u['id'] == current_user['id'] %}
+                <span class="meta-text">Current account (protected)</span>
+              {% else %}
+                <details class="confirm-disclosure">
+                  {% if u['is_active'] == 1 %}
+                    <summary class="btn btn-danger btn-sm">Deactivate</summary>
+                    <div class="confirm-panel">
+                      <p>Deactivate {{ u['email'] }}? The last active Admin cannot be deactivated.</p>
+                      <form method="post" action="{{ url_for('admin.toggle_user_active', user_id=u['id']) }}">
+                        {{ csrf_field(csrf_token()) }}
+                        <input type="hidden" name="is_active" value="0">
+                        <button type="submit" class="btn btn-danger btn-sm">Confirm Deactivate</button>
+                      </form>
+                    </div>
+                  {% else %}
+                    <summary class="btn btn-primary btn-sm">Activate</summary>
+                    <div class="confirm-panel">
+                      <p>Re-activate login access for {{ u['email'] }}?</p>
+                      <form method="post" action="{{ url_for('admin.toggle_user_active', user_id=u['id']) }}">
+                        {{ csrf_field(csrf_token()) }}
+                        <input type="hidden" name="is_active" value="1">
+                        <button type="submit" class="btn btn-primary btn-sm">Confirm Activate</button>
+                      </form>
+                    </div>
+                  {% endif %}
+                </details>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-state">No user accounts found.</p>
+  {% endif %}
+</section>
+{% endblock %}

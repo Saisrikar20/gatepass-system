@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import render_pass_table %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="page-header-row">
+    <div>
+      <h1>{{ summary['role']|capitalize }} Dashboard</h1>
+      <p class="subtitle">Signed in as {{ current_user['full_name'] }}</p>
+    </div>
+    <div class="header-actions">
+      {% if summary['role'] in ['visitor', 'admin'] %}
+      <a class="btn btn-primary" href="{{ url_for('passes.create_pass') }}">
+        {% if summary['role'] == 'admin' %}Issue Gate Pass{% else %}Request New Pass{% endif %}
+      </a>
+      {% endif %}
+      {% if summary['role'] == 'security' %}
+      <a class="btn btn-primary" href="{{ url_for('passes.verify_gate_pass') }}">Verify at Gate</a>
+      {% endif %}
+      <a class="btn btn-secondary" href="{{ url_for('passes.list_passes') }}">View All Passes</a>
+    </div>
+  </div>
+</section>
+
+<section class="kpi-grid" aria-label="Operational Summary">
+  {% set m = summary['metrics'] %}
+  {% if summary['role'] == 'visitor' %}
+    <article class="card kpi-card">
+      <h2>Total Passes</h2>
+      <p class="kpi-value">{{ m['total'] }}</p>
+    </article>
+    <article class="card kpi-card">
+      <h2>Pending Review</h2>
+      <p class="kpi-value">{{ m['pending'] }}</p>
+    </article>
+    <article class="card kpi-card">
+      <h2>Approved</h2>
+      <p class="kpi-value">{{ m['approved'] }}</p>
+    </article>
+    <article class="card kpi-card">
+      <h2>Checked In</h2>
+      <p class="kpi-value">{{ m['checked_in'] }}</p>
+    </article>
+    <article class="card kpi-card">
+      <h2>Checked Out</h2>
+      <p class="kpi-value">{{ m['checked_out'] }}</p>
+    </article>
+  {% elif summary['role'] == 'security' %}
+    <article class="card kpi-card">
+      <h2>Expected Arrivals</h2>
+      <p class="kpi-value">{{ m['approved_ready'] }}</p>
+    </article>
+    <article class="card kpi-card">
+      <h2>Currently On Site</h2>
+      <p class="kpi-value">{{ m['checked_in'] }}</p>
+    </article>
+    <article class="card kpi-card kpi-alert">
+      <h2>Overstays</h2>
+      <p class="kpi-value">{{ m['overstay_count'] }}</p>
+    </article>
+    <article class="card kpi-card">
+      <h2>Checked Out Today</h2>
+      <p class="kpi-value">{{ m['checked_out_today'] }}</p>
+    </article>
+  {% elif summary['role'] == 'admin' %}
+    <article class="card kpi-card">
+      <h2>Pending Approval</h2>
+      <p class="kpi-value">{{ m['pending'] }}</p>
+    </article>
+    <article class="card kpi-card">
+      <h2>Approved</h2>
+      <p class="kpi-value">{{ m['approved'] }}</p>
+    </article>
+    <article class="card kpi-card">
+      <h2>On Site</h2>
+      <p class="kpi-value">{{ m['checked_in'] }}</p>
+    </article>
+    <article class="card kpi-card kpi-alert">
+      <h2>Overstays</h2>
+      <p class="kpi-value">{{ m['overstay_count'] }}</p>
+    </article>
+    <article class="card kpi-card">
+      <h2>Total Visitors</h2>
+      <p class="kpi-value">{{ m['total_visitors'] }}</p>
+    </article>
+    <article class="card kpi-card">
+      <h2>Blacklisted</h2>
+      <p class="kpi-value">{{ m['blacklisted_visitors'] }}</p>
+    </article>
+  {% endif %}
+</section>
+
+<section class="card">
+  <header class="card-header">
+    <h2>
+      {% if summary['role'] == 'security' %}Active &amp; Expected Gate Passes
+      {% elif summary['role'] == 'visitor' %}My Recent Gate Passes
+      {% else %}Recent Gate Passes{% endif %}
+    </h2>
+  </header>
+  {{ render_pass_table(summary['recent_passes'], empty_message='No passes to display yet.', show_visitor=(summary['role'] != 'visitor')) }}
+</section>
+{% endblock %}

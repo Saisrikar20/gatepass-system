@@ -1,0 +1,233 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import csrf_field %}
+
+{% block title %}Create Gate Pass{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <h1>{% if current_user['role'] == 'admin' %}Issue Visitor Gate Pass{% else %}Request Gate Pass{% endif %}</h1>
+  <p class="subtitle">
+    {% if current_user['role'] == 'admin' %}
+      Select a registered visitor or enter walk-in visitor details.
+    {% else %}
+      Submit a visit request for Admin review and approval.
+    {% endif %}
+  </p>
+</section>
+
+<section class="card">
+  <form method="post" action="{{ url_for('passes.create_pass') }}" class="stack-form">
+    {{ csrf_field(csrf_token()) }}
+
+    {% if current_user['role'] == 'admin' %}
+    <fieldset class="form-section">
+      <legend>Visitor Selection (Existing or Walk-In)</legend>
+
+      <div class="form-field">
+        <label for="pass-visitor-id">Existing Visitor Profile</label>
+        <select id="pass-visitor-id" name="visitor_id">
+          <option value="">-- Or enter walk-in visitor details below --</option>
+          {% for v in visitors %}
+          <option value="{{ v['id'] }}" {% if form.get('visitor_id') == (v['id']|string) %}selected{% endif %}>
+            {{ v['full_name'] }} ({{ v['phone'] }}){% if v['company'] %} — {{ v['company'] }}{% endif %}{% if v['is_blacklisted'] == 1 %} [BLACKLISTED]{% endif %}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="walkin-name">Walk-In Visitor Full Name</label>
+          <input
+            id="walkin-name"
+            name="visitor_name"
+            type="text"
+            value="{{ form.get('visitor_name', '') }}"
+            maxlength="120"
+          >
+        </div>
+
+        <div class="form-field">
+          <label for="walkin-phone">Walk-In Phone Number</label>
+          <input
+            id="walkin-phone"
+            name="visitor_phone"
+            type="tel"
+            value="{{ form.get('visitor_phone', '') }}"
+            maxlength="30"
+          >
+        </div>
+
+        <div class="form-field">
+          <label for="walkin-email">Walk-In Email <span class="optional">(Optional)</span></label>
+          <input
+            id="walkin-email"
+            name="visitor_email"
+            type="email"
+            value="{{ form.get('visitor_email', '') }}"
+            maxlength="254"
+          >
+        </div>
+
+        <div class="form-field">
+          <label for="walkin-company">Company <span class="optional">(Optional)</span></label>
+          <input
+            id="walkin-company"
+            name="visitor_company"
+            type="text"
+            value="{{ form.get('visitor_company', '') }}"
+            maxlength="120"
+          >
+        </div>
+
+        <div class="form-field">
+          <label for="walkin-id-type">Photo ID Type <span class="optional">(Optional)</span></label>
+          <select id="walkin-id-type" name="id_type">
+            <option value="">-- Not Specified --</option>
+            {% for code, label in [
+              ('NATIONAL_ID', 'National ID'),
+              ('PASSPORT', 'Passport'),
+              ('DRIVERS_LICENSE', "Driver's License"),
+              ('COMPANY_ID', 'Company ID'),
+              ('OTHER', 'Other')
+            ] %}
+            <option value="{{ code }}" {% if form.get('id_type') == code %}selected{% endif %}>
+              {{ label }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="walkin-id-last4">ID Last 4 Characters <span class="optional">(Optional)</span></label>
+          <input
+            id="walkin-id-last4"
+            name="id_last4"
+            type="text"
+            value="{{ form.get('id_last4', '') }}"
+            maxlength="4"
+            pattern="[A-Za-z0-9]{1,4}"
+            aria-describedby="walkin-id-hint"
+          >
+          <small id="walkin-id-hint" class="field-hint">
+            Store at most the last 4 alphanumeric characters only.
+          </small>
+        </div>
+
+        <div class="form-field">
+          <label for="walkin-vehicle">Vehicle Plate <span class="optional">(Optional)</span></label>
+          <input
+            id="walkin-vehicle"
+            name="vehicle_number"
+            type="text"
+            value="{{ form.get('vehicle_number', '') }}"
+            maxlength="24"
+          >
+        </div>
+
+        <div class="form-field">
+          <label for="walkin-notes">Screening Notes <span class="optional">(Optional)</span></label>
+          <input
+            id="walkin-notes"
+            name="notes"
+            type="text"
+            value="{{ form.get('notes', '') }}"
+            maxlength="250"
+          >
+        </div>
+      </div>
+    </fieldset>
+    {% endif %}
+
+    <fieldset class="form-section">
+      <legend>Visit &amp; Host Details</legend>
+
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="pass-host-name">Host Employee Name</label>
+          <input
+            id="pass-host-name"
+            name="host_name"
+            type="text"
+            value="{{ form.get('host_name', '') }}"
+            maxlength="120"
+            required
+          >
+        </div>
+
+        <div class="form-field">
+          <label for="pass-host-dept">Host Department</label>
+          <input
+            id="pass-host-dept"
+            name="host_department"
+            type="text"
+            value="{{ form.get('host_department', '') }}"
+            maxlength="100"
+            required
+          >
+        </div>
+
+        <div class="form-field form-field-full">
+          <label for="pass-purpose">Purpose of Visit</label>
+          <input
+            id="pass-purpose"
+            name="purpose"
+            type="text"
+            value="{{ form.get('purpose', '') }}"
+            maxlength="250"
+            required
+          >
+        </div>
+
+        <div class="form-field">
+          <label for="pass-valid-from">Valid From (UTC)</label>
+          <input
+            id="pass-valid-from"
+            name="valid_from"
+            type="datetime-local"
+            value="{{ form.get('valid_from', '') }}"
+            aria-describedby="utc-window-hint"
+            required
+          >
+        </div>
+
+        <div class="form-field">
+          <label for="pass-valid-until">Valid Until (UTC)</label>
+          <input
+            id="pass-valid-until"
+            name="valid_until"
+            type="datetime-local"
+            value="{{ form.get('valid_until', '') }}"
+            aria-describedby="utc-window-hint"
+            required
+          >
+        </div>
+      </div>
+
+      <small id="utc-window-hint" class="field-hint">
+        All pass validity windows are evaluated in UTC (`YYYY-MM-DDTHH:MM`).
+      </small>
+
+      {% if current_user['role'] == 'admin' %}
+      <div class="form-checkbox">
+        <input
+          id="pass-auto-approve"
+          name="auto_approve"
+          type="checkbox"
+          value="1"
+          {% if form.get('auto_approve') %}checked{% endif %}
+        >
+        <label for="pass-auto-approve">Approve pass immediately upon creation</label>
+      </div>
+      {% endif %}
+    </fieldset>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">
+        {% if current_user['role'] == 'admin' %}Create Gate Pass{% else %}Submit Pass Request{% endif %}
+      </button>
+      <a class="btn btn-secondary" href="{{ url_for('passes.list_passes') }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

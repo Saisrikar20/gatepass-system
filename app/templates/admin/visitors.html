@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import csrf_field %}
+
+{% block title %}Visitors Directory{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="page-header-row">
+    <div>
+      <h1>Visitor Directory &amp; Screening</h1>
+      <p class="subtitle">Search visitor profiles and manage blacklist restrictions.</p>
+    </div>
+    <div class="header-actions">
+      <a class="btn btn-primary" href="{{ url_for('passes.create_pass') }}">Issue Walk-In Pass</a>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <form method="get" action="{{ url_for('admin.visitors_list') }}" class="filter-form">
+    <div class="form-field">
+      <label for="visitor-search">Search Visitors</label>
+      <input
+        id="visitor-search"
+        name="q"
+        type="search"
+        value="{{ search_query }}"
+        placeholder="Name, email, phone, or company"
+      >
+    </div>
+    <div class="filter-actions">
+      <button type="submit" class="btn btn-primary">Search</button>
+      <a class="btn btn-secondary" href="{{ url_for('admin.visitors_list') }}">Reset</a>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  {% if visitors %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Visitor</th>
+          <th scope="col">Contact</th>
+          <th scope="col">Company</th>
+          <th scope="col">ID Reference</th>
+          <th scope="col">Account Type</th>
+          <th scope="col">Status</th>
+          <th scope="col">Screening Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in visitors %}
+        <tr>
+          <td><strong>{{ v['full_name'] }}</strong></td>
+          <td>
+            <div>{{ v['phone'] }}</div>
+            {% if v['email'] %}
+            <div class="meta-text">{{ v['email'] }}</div>
+            {% endif %}
+          </td>
+          <td>{{ v['company'] or '—' }}</td>
+          <td>
+            {% if v['id_type'] %}
+              {{ v['id_type']|replace('_', ' ') }}{% if v['id_last4'] %} (****{{ v['id_last4'] }}){% endif %}
+            {% else %}
+              —
+            {% endif %}
+          </td>
+          <td>{% if v['user_id'] %}Registered{% else %}Walk-In{% endif %}</td>
+          <td>
+            {% if v['is_blacklisted'] == 1 %}
+              <span class="badge badge-danger">BLACKLISTED</span>
+            {% else %}
+              <span class="badge badge-approved">CLEARED</span>
+            {% endif %}
+          </td>
+          <td>
+            <details class="confirm-disclosure">
+              {% if v['is_blacklisted'] == 1 %}
+                <summary class="btn btn-secondary btn-sm">Unblacklist</summary>
+                <div class="confirm-panel">
+                  <p>Restore gate pass eligibility for {{ v['full_name'] }}?</p>
+                  <form method="post" action="{{ url_for('admin.toggle_visitor_blacklist', visitor_id=v['id']) }}" class="stack-form">
+                    {{ csrf_field(csrf_token()) }}
+                    <input type="hidden" name="blacklisted" value="0">
+                    <div class="form-field">
+                      <label for="unblacklist-reason-{{ v['id'] }}">Reason <span class="optional">(Optional)</span></label>
+                      <input id="unblacklist-reason-{{ v['id'] }}" name="reason" type="text" maxlength="200">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">Confirm Unblacklist</button>
+                  </form>
+                </div>
+              {% else %}
+                <summary class="btn btn-danger btn-sm">Blacklist</summary>
+                <div class="confirm-panel">
+                  <p>Blacklisting blocks new passes and denies gate entry for {{ v['full_name'] }}.</p>
+                  <form method="post" action="{{ url_for('admin.toggle_visitor_blacklist', visitor_id=v['id']) }}" class="stack-form">
+                    {{ csrf_field(csrf_token()) }}
+                    <input type="hidden" name="blacklisted" value="1">
+                    <div class="form-field">
+                      <label for="blacklist-reason-{{ v['id'] }}">Reason <span class="optional">(Optional)</span></label>
+                      <input id="blacklist-reason-{{ v['id'] }}" name="reason" type="text" maxlength="200">
+                    </div>
+                    <button type="submit" class="btn btn-danger btn-sm">Confirm Blacklist</button>
+                  </form>
+                </div>
+              {% endif %}
+            </details>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-state">No visitor profiles found.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block title %}Security Audit Logs{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="page-header-row">
+    <div>
+      <h1>Audit Logs</h1>
+      <p class="subtitle">Append-only ledger of authentication, pass lifecycle, and gate scan events.</p>
+    </div>
+    <div class="header-actions">
+      <a class="btn btn-secondary" href="{{ url_for('admin.export_passes_csv') }}">Export Passes CSV</a>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <form method="get" action="{{ url_for('admin.audit_logs_view') }}" class="filter-form">
+    <div class="form-field">
+      <label for="audit-action-filter">Action Code</label>
+      <input
+        id="audit-action-filter"
+        name="action"
+        type="text"
+        value="{{ action_filter }}"
+        placeholder="e.g. PASS_CHECKED_IN, SCAN_REJECTED_DUPLICATE"
+      >
+    </div>
+    <div class="filter-actions">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a class="btn btn-secondary" href="{{ url_for('admin.audit_logs_view') }}">Reset</a>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  {% if logs %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">ID</th>
+          <th scope="col">Timestamp (UTC)</th>
+          <th scope="col">Action</th>
+          <th scope="col">Actor</th>
+          <th scope="col">Target</th>
+          <th scope="col">Pass Code</th>
+          <th scope="col">IP Address</th>
+          <th scope="col">Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in logs %}
+        <tr>
+          <td>{{ entry['id'] }}</td>
+          <td>{{ entry['created_at'] }}</td>
+          <td><code>{{ entry['action'] }}</code></td>
+          <td>
+            {% if entry['actor_email'] %}
+              <div>{{ entry['actor_name'] }}</div>
+              <div class="meta-text">{{ entry['actor_email'] }}</div>
+            {% else %}
+              <span class="meta-text">Anonymous / System</span>
+            {% endif %}
+          </td>
+          <td><code>{{ entry['entity_type'] }}{% if entry['entity_id'] %}#{{ entry['entity_id'] }}{% endif %}</code></td>
+          <td>{% if entry['pass_code'] %}<code>{{ entry['pass_code'] }}</code>{% else %}—{% endif %}</td>
+          <td>{{ entry['ip_address'] or '—' }}</td>
+          <td><code>{{ entry['details'] or '' }}</code></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-state">No audit log entries match this filter.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+
+{% block title %}401 Unauthorized{% endblock %}
+
+{% block content %}
+<section class="card error-card">
+  <h1>401 — Authentication Required</h1>
+  <p>Please sign in with an active GatePassPro account to access this resource.</p>
+  <div class="form-actions">
+    <a class="btn btn-primary" href="{{ url_for('auth.login') }}">Sign In</a>
+  </div>
+</section>
+{% endblock %}

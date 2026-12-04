@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import csrf_field %}
+
+{% block title %}Sign In{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+  <div class="card auth-card">
+    <header class="card-header">
+      <h1>Sign In to GatePassPro</h1>
+      <p class="subtitle">Access your Visitor, Security, or Admin portal.</p>
+    </header>
+
+    <form method="post" action="{{ url_for('auth.login') }}" class="stack-form">
+      {{ csrf_field(csrf_token()) }}
+      <input type="hidden" name="next" value="{{ next_url or '' }}">
+
+      <div class="form-field">
+        <label for="login-email">Email Address</label>
+        <input
+          id="login-email"
+          name="email"
+          type="email"
+          value="{{ email or '' }}"
+          autocomplete="email"
+          required
+          autofocus
+        >
+      </div>
+
+      <div class="form-field">
+        <label for="login-password">Password</label>
+        <input
+          id="login-password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+        >
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Sign In</button>
+      </div>
+    </form>
+
+    <footer class="card-footer">
+      <p>Visiting for the first time? <a href="{{ url_for('auth.register') }}">Register a Visitor Account</a></p>
+    </footer>
+  </div>
+</section>
+{% endblock %}
