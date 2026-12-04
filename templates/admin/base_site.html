@@ -1,0 +1,12 @@
+{% extends "admin/base.html" %}
+{% block extrastyle %}
+{{ block.super }}
+<style>
+  #header { background: #0f294a !important; color: #ffffff !important; border-bottom: 3px solid #2563eb; }
+  #branding h1, #branding h1 a:link, #branding h1 a:visited { color: #ffffff !important; font-weight: 700; }
+  .module h2, .module caption, .inline-group h2 { background: #1e3a8a !important; }
+  div.breadcrumbs { background: #1e3a8a !important; color: #e2e8f0 !important; }
+  .button, input[type=submit], input[type=button], .submit-row input, a.button { background: #1e3a8a !important; }
+  .button.default, input[type=submit].default { background: #0f294a !important; }
+</style>
+{% endblock %}

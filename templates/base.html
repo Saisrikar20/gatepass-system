@@ -6,6 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Mitsuba Gatepass System{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/mitsuba.css' %}">
+  <link rel="manifest" href="{% static 'manifest.json' %}">
+  <meta name="theme-color" content="#0f294a">
 </head>
 <body>
   <header class="topbar">
@@ -36,5 +38,10 @@
     {% endfor %}
     {% block content %}{% endblock %}
   </main>
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("{% static 'sw.js' %}").catch(() => {});
+    }
+  </script>
 </body>
 </html>

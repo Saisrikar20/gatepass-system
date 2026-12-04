@@ -1,0 +1,9 @@
+{
+  "name": "Mitsuba Gatepass System",
+  "short_name": "Mitsuba Gatepass",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f294a",
+  "theme_color": "#0f294a",
+  "orientation": "any"
+}
