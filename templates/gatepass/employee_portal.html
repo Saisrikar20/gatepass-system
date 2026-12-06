@@ -20,7 +20,7 @@
       <td>{{ gp.person_name }}</td>
       <td>{{ gp.vehicle_no|default:"-" }}</td>
       <td>{{ gp.from_department.code }}</td>
-      <td><span class="badge badge-{{ gp.status }}">{{ gp.get_status_display }}</span></td>
+      <td><span class="badge badge-{{ gp.status }}">{% if gp.status == "PENDING_L1" or gp.status == "PENDING_L2" %}Pending{% else %}{{ gp.get_status_display }}{% endif %}</span></td>
       <td><a href="{% url 'gatepass:pass_detail' gp.pass_number %}" class="btn btn-outline" style="padding:4px 10px;">View</a></td>
     </tr>
     {% empty %}

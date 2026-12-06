@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="card">
+<div class="card quick-actions">
   <h2>Quick Actions (2-System Gatepass)</h2>
   <div style="display:flex;gap:12px;flex-wrap:wrap;">
     {% if user.role != "REQUESTER" and user.role != "HOD" and user.role != "HR" %}
@@ -26,11 +26,11 @@
       <td>{{ gp.get_category_display }}</td>
       <td>{{ gp.person_name }}</td>
       <td>{{ gp.from_department.code }}</td>
-      <td><span class="badge badge-{{ gp.status }}">{{ gp.get_status_display }}</span></td>
+      <td><span class="badge badge-{{ gp.status }}">{% if gp.status == "PENDING_L1" or gp.status == "PENDING_L2" %}Pending{% else %}{{ gp.get_status_display }}{% endif %}</span></td>
       <td>
         <form method="post" action="{% url 'gatepass:approve_reject' gp.pass_number %}" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
           {% csrf_token %}
-          <input type="text" name="remarks" placeholder="Remarks (req. for Reject)" style="padding:4px 8px;border:1px solid #cbd5e1;border-radius:4px;font-size:12px;width:150px;">
+          <input type="text" name="remarks" aria-label="Approval remarks (required for rejection)" placeholder="Remarks (req. for Reject)" style="padding:4px 8px;border:1px solid var(--swiss-rule);border-radius:0;width:150px;">
           <button type="submit" name="decision" value="APPROVE" class="btn btn-success" style="padding:4px 10px;">Approve</button>
           <button type="submit" name="decision" value="REJECT" class="btn btn-danger" style="padding:4px 10px;">Reject</button>
           <a href="{% url 'gatepass:pass_detail' gp.pass_number %}" class="btn btn-outline" style="padding:4px 8px;">Details</a>
@@ -55,7 +55,7 @@
       <td>{{ gp.get_category_display }}</td>
       <td>{{ gp.person_name }}</td>
       <td>{{ gp.date }}</td>
-      <td><span class="badge badge-{{ gp.status }}">{{ gp.get_status_display }}</span></td>
+      <td><span class="badge badge-{{ gp.status }}">{% if gp.status == "PENDING_L1" or gp.status == "PENDING_L2" %}Pending{% else %}{{ gp.get_status_display }}{% endif %}</span></td>
       <td>
         {% if gp.has_digital_pass %}
         <a href="{% url 'gatepass:visitor_digital_pass' gp.pass_number %}" class="btn btn-outline" style="padding:4px 10px;">Digital Pass</a>

@@ -1,10 +1,13 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 from django.utils import timezone
-from .forms import EmployeeOutPassForm, VehiclePassForm, VisitorPassForm
+from accounts.models import User
+from .forms import EmployeeOutPassEditForm, EmployeeOutPassForm, VehiclePassForm, VisitorPassForm
 from .models import Gatepass, GatepassAuditLog
 
 
@@ -14,6 +17,37 @@ def _log_audit(gatepass, user, action, remarks="", request=None):
     GatepassAuditLog.objects.create(
         gatepass=gatepass, actor=actor, action=action, remarks=remarks, ip_address=ip
     )
+
+
+def _can_manage_pending_outpass(user, gatepass):
+    if (
+        gatepass.category != Gatepass.PassCategory.EMPLOYEE_OUT
+        or gatepass.status not in {Gatepass.Status.PENDING_L1, Gatepass.Status.PENDING_L2}
+    ):
+        return False
+
+    if gatepass.prepared_by_id == user.id:
+        return True
+
+    if gatepass.status == Gatepass.Status.PENDING_L1:
+        return gatepass.l1_assigned_approver_id == user.id
+
+    if gatepass.l2_assigned_approver_id:
+        return (
+            gatepass.l2_assigned_approver_id == user.id
+            and user.role in {user.Role.HR, user.Role.ADMIN}
+        )
+    return user.role in {user.Role.HR, user.Role.ADMIN}
+
+
+def _can_view_pass(user, gatepass):
+    if gatepass.category != Gatepass.PassCategory.EMPLOYEE_OUT:
+        return True
+    if gatepass.status == Gatepass.Status.PENDING_L1:
+        return gatepass.prepared_by_id == user.id or gatepass.l1_assigned_approver_id == user.id
+    if gatepass.status == Gatepass.Status.PENDING_L2 and gatepass.l2_assigned_approver_id:
+        return gatepass.prepared_by_id == user.id or gatepass.l2_assigned_approver_id == user.id
+    return True
 
 
 def home(request):
@@ -26,24 +60,84 @@ def home(request):
 def dashboard(request):
     user = request.user
     if user.role == user.Role.ADMIN or user.is_staff:
-        my_passes = Gatepass.objects.all()[:15]
+        my_passes = Gatepass.objects.all()
     else:
         my_passes = Gatepass.objects.filter(
-            Q(prepared_by=user) | Q(l1_approver=user) | Q(l2_approver=user)
-        ).distinct()[:15]
+            Q(prepared_by=user)
+            | Q(l1_approver=user)
+            | Q(l2_approver=user)
+            | Q(l1_assigned_approver=user)
+            | Q(l2_assigned_approver=user)
+        ).distinct()
+    my_passes = my_passes.filter(
+        ~Q(category=Gatepass.PassCategory.EMPLOYEE_OUT, status=Gatepass.Status.PENDING_L1)
+        | Q(prepared_by=user)
+        | Q(l1_assigned_approver=user)
+    ).filter(
+        ~Q(
+            category=Gatepass.PassCategory.EMPLOYEE_OUT,
+            status=Gatepass.Status.PENDING_L2,
+            l2_assigned_approver__isnull=False,
+        )
+        | Q(prepared_by=user)
+        | Q(l2_assigned_approver=user)
+    )[:15]
     pending_approvals = Gatepass.objects.none()
 
     if user.is_approver:
         if user.role == user.Role.HOD:
             pending_approvals = Gatepass.objects.filter(
-                status=Gatepass.Status.PENDING_L1, from_department=user.department
+                status=Gatepass.Status.PENDING_L1
+            ).filter(
+                Q(
+                    category=Gatepass.PassCategory.EMPLOYEE_OUT,
+                    l1_assigned_approver=user,
+                )
+                | (
+                    ~Q(category=Gatepass.PassCategory.EMPLOYEE_OUT)
+                    & Q(from_department=user.department)
+                )
             )
         elif user.role == user.Role.HR:
-            pending_approvals = Gatepass.objects.filter(status=Gatepass.Status.PENDING_L2)
-        else:
             pending_approvals = Gatepass.objects.filter(
-                status__in=[Gatepass.Status.PENDING_L1, Gatepass.Status.PENDING_L2]
+                status=Gatepass.Status.PENDING_L2
+            ).filter(
+                ~Q(
+                    category=Gatepass.PassCategory.EMPLOYEE_OUT,
+                    l2_assigned_approver__isnull=False,
+                )
+                | Q(l2_assigned_approver=user)
             )
+        elif user.role == user.Role.LOGISTICS:
+            pending_approvals = Gatepass.objects.filter(
+                status=Gatepass.Status.PENDING_L1
+            ).filter(
+                Q(
+                    category=Gatepass.PassCategory.EMPLOYEE_OUT,
+                    l1_assigned_approver=user,
+                )
+                | ~Q(category=Gatepass.PassCategory.EMPLOYEE_OUT)
+            )
+        else:
+            pending_l1 = Gatepass.objects.filter(
+                status=Gatepass.Status.PENDING_L1
+            ).filter(
+                Q(
+                    category=Gatepass.PassCategory.EMPLOYEE_OUT,
+                    l1_assigned_approver=user,
+                )
+                | ~Q(category=Gatepass.PassCategory.EMPLOYEE_OUT)
+            )
+            pending_l2 = Gatepass.objects.filter(
+                status=Gatepass.Status.PENDING_L2
+            ).filter(
+                ~Q(
+                    category=Gatepass.PassCategory.EMPLOYEE_OUT,
+                    l2_assigned_approver__isnull=False,
+                )
+                | Q(l2_assigned_approver=user)
+            )
+            pending_approvals = pending_l1 | pending_l2
 
     context = {
         "my_passes": my_passes,
@@ -64,11 +158,14 @@ def _handle_create(request, form_class, template_name, title):
         if form.is_valid():
             gp = form.save(commit=False)
             gp.prepared_by = request.user if request.user.is_authenticated else None
-            if (
-                form_class is EmployeeOutPassForm
-                and request.user.role == request.user.Role.HR
-            ):
-                gp.status = Gatepass.Status.PENDING_L2
+            if form_class is EmployeeOutPassForm:
+                if request.user.role in EmployeeOutPassForm.L1_ROLES:
+                    gp.l2_assigned_approver = form.cleaned_data["l2_assigned_approver"]
+                    gp.status = Gatepass.Status.PENDING_L2
+                elif request.user.role == request.user.Role.HR:
+                    gp.status = Gatepass.Status.PENDING_L2
+                else:
+                    gp.l1_assigned_approver = form.cleaned_data["l1_assigned_approver"]
             gp.save()
             _log_audit(gp, request.user, "CREATED", f"{gp.get_category_display()} submitted", request)
             messages.success(request, f"Gatepass #{gp.pass_number} created successfully.")
@@ -102,6 +199,18 @@ def visitor_portal(request):
 def employee_portal(request):
     employee_passes = Gatepass.objects.filter(
         category__in=[Gatepass.PassCategory.EMPLOYEE_OUT, Gatepass.PassCategory.VEHICLE]
+    ).filter(
+        ~Q(category=Gatepass.PassCategory.EMPLOYEE_OUT, status=Gatepass.Status.PENDING_L1)
+        | Q(prepared_by=request.user)
+        | Q(l1_assigned_approver=request.user)
+    ).filter(
+        ~Q(
+            category=Gatepass.PassCategory.EMPLOYEE_OUT,
+            status=Gatepass.Status.PENDING_L2,
+            l2_assigned_approver__isnull=False,
+        )
+        | Q(prepared_by=request.user)
+        | Q(l2_assigned_approver=request.user)
     )[:20]
     return render(request, "gatepass/employee_portal.html", {"employee_passes": employee_passes})
 
@@ -130,7 +239,106 @@ def create_vehicle_pass(request):
 @login_required
 def pass_detail(request, pass_number):
     gp = get_object_or_404(Gatepass, pass_number=pass_number)
-    return render(request, "gatepass/pass_detail.html", {"gp": gp})
+    if not _can_view_pass(request.user, gp):
+        raise PermissionDenied("This pending outpass is assigned to another approver.")
+    return render(
+        request,
+        "gatepass/pass_detail.html",
+        {"gp": gp, "can_manage_outpass": _can_manage_pending_outpass(request.user, gp)},
+    )
+
+
+@login_required
+def edit_employee_out_pass(request, pass_number):
+    if request.method == "POST":
+        with transaction.atomic():
+            gp = get_object_or_404(
+                Gatepass.objects.select_for_update(),
+                pass_number=pass_number,
+                category=Gatepass.PassCategory.EMPLOYEE_OUT,
+            )
+            if not _can_manage_pending_outpass(request.user, gp):
+                raise PermissionDenied(
+                    "This outpass cannot be edited by your account at this approval stage."
+                )
+            form = EmployeeOutPassEditForm(request.POST, instance=gp)
+            if form.is_valid():
+                previous_status = gp.get_status_display()
+                gp = form.save(commit=False)
+                gp.requires_l2 = gp.exit_type == Gatepass.ExitType.PERSONAL
+                gp.l1_approver = None
+                gp.l2_approver = None
+                gp.rejection_reason = ""
+                gp.status = (
+                    Gatepass.Status.PENDING_L2
+                    if gp.prepared_by_id
+                    and gp.prepared_by.role in {
+                        User.Role.HR,
+                        User.Role.HOD,
+                        User.Role.LOGISTICS,
+                        User.Role.ADMIN,
+                    }
+                    else Gatepass.Status.PENDING_L1
+                )
+                gp.save()
+                _log_audit(
+                    gp,
+                    request.user,
+                    "EDITED",
+                    f"Outpass details updated; approval restarted from {gp.get_status_display()} (previously {previous_status}).",
+                    request,
+                )
+                messages.success(request, f"Outpass #{gp.pass_number} updated and returned for approval.")
+                if _can_view_pass(request.user, gp):
+                    return redirect("gatepass:pass_detail", pass_number=gp.pass_number)
+                return redirect("gatepass:dashboard")
+    else:
+        gp = get_object_or_404(
+            Gatepass, pass_number=pass_number, category=Gatepass.PassCategory.EMPLOYEE_OUT
+        )
+        if not _can_manage_pending_outpass(request.user, gp):
+            raise PermissionDenied(
+                "This outpass cannot be edited by your account at this approval stage."
+            )
+        form = EmployeeOutPassEditForm(instance=gp)
+
+    return render(
+        request,
+        "gatepass/pass_form.html",
+        {
+            "form": form,
+            "title": f"Edit Employee Out Pass #{gp.pass_number}",
+            "gp": gp,
+            "is_edit": True,
+        },
+    )
+
+
+@login_required
+@require_POST
+def delete_employee_out_pass(request, pass_number):
+    with transaction.atomic():
+        gp = get_object_or_404(
+            Gatepass.objects.select_for_update(),
+            pass_number=pass_number,
+            category=Gatepass.PassCategory.EMPLOYEE_OUT,
+        )
+        if not _can_manage_pending_outpass(request.user, gp):
+            raise PermissionDenied(
+                "This outpass cannot be deleted by your account at this approval stage."
+            )
+
+        gp.status = Gatepass.Status.CANCELLED
+        gp.save(update_fields=["status"])
+        _log_audit(
+            gp,
+            request.user,
+            "CANCELLED",
+            "Outpass cancelled by authorized user through delete action; audit history retained.",
+            request,
+        )
+    messages.success(request, f"Outpass #{gp.pass_number} was cancelled. Its audit history has been retained.")
+    return redirect("gatepass:pass_detail", pass_number=gp.pass_number)
 
 
 def visitor_digital_pass(request, pass_number):
@@ -150,6 +358,19 @@ def approve_or_reject_pass(request, pass_number):
         raise PermissionDenied("Only Approvers can perform this action.")
     gp = get_object_or_404(Gatepass, pass_number=pass_number)
     if request.method == "POST":
+        if (
+            gp.category == Gatepass.PassCategory.EMPLOYEE_OUT
+            and gp.status == Gatepass.Status.PENDING_L1
+            and gp.l1_assigned_approver_id != request.user.id
+        ):
+            raise PermissionDenied("This outpass is assigned to a different L1 approver.")
+        if (
+            gp.category == Gatepass.PassCategory.EMPLOYEE_OUT
+            and gp.status == Gatepass.Status.PENDING_L2
+            and gp.l2_assigned_approver_id
+            and gp.l2_assigned_approver_id != request.user.id
+        ):
+            raise PermissionDenied("This outpass is assigned to a different L2 approver.")
         decision = request.POST.get("decision")
         remarks = request.POST.get("remarks", "").strip()
         if decision == "APPROVE":

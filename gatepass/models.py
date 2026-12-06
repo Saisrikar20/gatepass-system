@@ -89,6 +89,20 @@ class Gatepass(models.Model):
         blank=True,
         related_name="l2_approved_passes",
     )
+    l1_assigned_approver = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="assigned_l1_gatepasses",
+    )
+    l2_assigned_approver = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="assigned_l2_gatepasses",
+    )
     requires_l2 = models.BooleanField(default=False)
     rejection_reason = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

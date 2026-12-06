@@ -1,18 +1,36 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card" style="max-width:680px;margin:0 auto;">
+  {% if is_edit %}
+  <a href="{% url 'gatepass:pass_detail' gp.pass_number %}" class="btn btn-outline" style="margin-bottom:16px;">&larr; Back to Out Pass</a>
+  {% else %}
   <a href="{% url 'gatepass:employee_portal' %}" class="btn btn-outline" style="margin-bottom:16px;">&larr; Back to Employee Portal</a>
-  <div style="display:flex;gap:8px;margin-bottom:16px;background:#f1f5f9;padding:4px;border-radius:8px;">
+  {% endif %}
+  {% if not is_edit %}
+  <div style="display:flex;gap:8px;margin-bottom:16px;background:var(--swiss-paper);padding:4px;">
     {% if user.role != "REQUESTER" and user.role != "HOD" and user.role != "HR" %}
     <a href="{% url 'gatepass:create_visitor' %}" class="btn" style="flex:1;text-align:center;color:#475569;background:transparent;">IN: Visitor Pass</a>
     {% endif %}
     <a href="{% url 'gatepass:create_outpass' %}" class="btn btn-primary" style="flex:1;text-align:center;">OUT: Employee Pass</a>
   </div>
+  {% endif %}
   <h2>{{ title }}</h2>
+  {% if is_edit %}
+  <p>For {{ gp.person_name }} — {{ gp.from_department.code }}. Saving changes restarts approval with the selected approver.</p>
+  {% if gp.prepared_by.role == "HOD" or gp.prepared_by.role == "LOGISTICS" or gp.prepared_by.role == "ADMIN" %}
+  <p>Select the L2 approver who will receive this outpass.</p>
+  {% elif gp.prepared_by.role != "HR" %}
+  <p>Select the L1 approver who will receive this outpass.</p>
+  {% endif %}
+  {% elif user.role == "HOD" or user.role == "LOGISTICS" or user.role == "ADMIN" %}
+  <p>Your outpass will go directly to the selected L2 approver.</p>
+  {% elif user.role != "HR" %}
+  <p>Select the L1 approver responsible for your department. Only that approver will receive this request.</p>
+  {% endif %}
   <form method="post" class="form-grid">
     {% csrf_token %}
     {{ form.as_p }}
-    <button type="submit" class="btn btn-primary">Submit Gatepass</button>
+    <button type="submit" class="btn btn-primary">{% if is_edit %}Save Changes{% else %}Submit Gatepass{% endif %}</button>
   </form>
 </div>
 {% endblock %}

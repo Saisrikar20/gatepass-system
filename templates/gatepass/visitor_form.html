@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card" style="max-width:720px;margin:0 auto;">
-  <div style="display:flex;gap:8px;margin-bottom:16px;background:#f1f5f9;padding:4px;border-radius:8px;">
+  <div style="display:flex;gap:8px;margin-bottom:16px;background:var(--swiss-paper);padding:4px;">
     <a href="{% url 'gatepass:create_visitor' %}" class="btn btn-primary" style="flex:1;text-align:center;">IN: Visitor Pass</a>
     {% if user.is_authenticated %}
     <a href="{% url 'gatepass:create_outpass' %}" class="btn" style="flex:1;text-align:center;color:#475569;background:transparent;">OUT: Employee Pass</a>
@@ -10,12 +10,11 @@
   <h2>{{ title }}</h2>
   <form method="post" enctype="multipart/form-data" class="form-grid">
     {% csrf_token %}
-    {{ form.webcam_photo_data }}
-    <div style="background:#f8fafc;border:1px solid #cbd5e1;padding:12px;border-radius:6px;margin-bottom:16px;">
+    <div style="background:var(--swiss-paper);border:1px solid var(--swiss-rule);padding:12px;border-radius:0;margin-bottom:16px;">
       <strong>Visitor Photo Identification (Webcam or File Upload)</strong>
       <div style="display:flex;gap:12px;align-items:center;margin-top:8px;flex-wrap:wrap;">
-        <video id="cam" width="200" height="150" autoplay style="border:1px solid #94a3b8;background:#000;"></video>
-        <canvas id="snap" width="200" height="150" style="display:none;border:1px solid #16a34a;"></canvas>
+        <video id="cam" width="200" height="150" aria-label="Live visitor camera preview" autoplay muted playsinline style="border:1px solid #94a3b8;background:#000;"></video>
+        <canvas id="snap" width="200" height="150" aria-label="Captured visitor photo preview" style="display:none;border:2px solid #000000;border-radius:0;"></canvas>
         <div>
           <button type="button" class="btn btn-outline" onclick="startCam()">Start Webcam</button>
           <button type="button" class="btn btn-primary" onclick="takeSnap()">Capture Photo</button>
@@ -29,13 +28,25 @@
 <script>
 async function startCam() {
   const video = document.getElementById('cam');
-  const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-  video.srcObject = stream;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment' },
+      audio: false
+    });
+    video.srcObject = stream;
+  } catch (error) {
+    alert('Camera access failed. Allow camera permission or use the file upload below.');
+  }
 }
 function takeSnap() {
   const video = document.getElementById('cam');
   const canvas = document.getElementById('snap');
-  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+  if (!video.videoWidth) {
+    alert('Start the webcam and wait for the camera preview before capturing.');
+    return;
+  }
+  const context = canvas.getContext('2d');
+  context.drawImage(video, 0, 0, canvas.width, canvas.height);
   canvas.style.display = 'block';
   document.getElementById('id_webcam_photo_data').value = canvas.toDataURL('image/jpeg', 0.85);
 }
