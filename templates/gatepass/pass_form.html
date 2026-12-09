@@ -6,14 +6,6 @@
   {% else %}
   <a href="{% url 'gatepass:employee_portal' %}" class="btn btn-outline" style="margin-bottom:16px;">&larr; Back to Employee Portal</a>
   {% endif %}
-  {% if not is_edit %}
-  <div style="display:flex;gap:8px;margin-bottom:16px;background:var(--swiss-paper);padding:4px;">
-    {% if user.role != "REQUESTER" and user.role != "HOD" and user.role != "HR" %}
-    <a href="{% url 'gatepass:create_visitor' %}" class="btn" style="flex:1;text-align:center;color:#475569;background:transparent;">IN: Visitor Pass</a>
-    {% endif %}
-    <a href="{% url 'gatepass:create_outpass' %}" class="btn btn-primary" style="flex:1;text-align:center;">OUT: Employee Pass</a>
-  </div>
-  {% endif %}
   <h2>{{ title }}</h2>
   {% if is_edit %}
   <p>For {{ gp.person_name }} — {{ gp.from_department.code }}. Saving changes restarts approval with the selected approver.</p>

@@ -13,6 +13,9 @@
     <tr><th>Name</th><td>{{ gp.person_name }}</td><th>By Van / Car No.</th><td>{{ gp.vehicle_no|default:"-" }}</td></tr>
     <tr><th>Visit</th><td>{{ gp.visit_destination|default:"-" }}</td><th>Purpose</th><td>{{ gp.purpose }}</td></tr>
     <tr><th>Km Out / In</th><td>{{ gp.km_out|default:"-" }} / {{ gp.km_in|default:"-" }}</td><th>Status</th><td><span class="badge badge-{{ gp.status }}">{% if gp.status == "PENDING_L1" or gp.status == "PENDING_L2" %}Pending{% else %}{{ gp.get_status_display }}{% endif %}</span></td></tr>
+    {% if gp.category == "EMPLOYEE_OUT" %}
+    <tr><th>Shift</th><td>{{ gp.shift|default:"-" }}</td><th>Permission / Leave</th><td>{{ gp.get_shift_detail_display|default:"-" }}</td></tr>
+    {% endif %}
     <tr><th>Prepared By</th><td>{{ gp.prepared_by }}</td><th>Approved By</th><td>{{ gp.l1_approver|default:"-" }} {% if gp.l2_approver %}/ {{ gp.l2_approver }}{% endif %}</td></tr>
     {% if gp.category == "EMPLOYEE_OUT" and gp.prepared_by %}
       {% if gp.prepared_by.role == "HOD" or gp.prepared_by.role == "LOGISTICS" or gp.prepared_by.role == "ADMIN" %}

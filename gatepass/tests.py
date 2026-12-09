@@ -796,3 +796,28 @@ class GatepassSystemTests(TestCase):
         )
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "Validity end time must be after start time.")
+
+    def test_shift_db_and_outpass_tracking(self):
+        from .models import Shift
+
+        shift_a = Shift.objects.create(code="A", timing="6:00 AM - 2:00 PM")
+        Shift.objects.create(code="B", timing="2:00 PM - 10:00 PM")
+        Shift.objects.create(code="C", timing="10:00 PM - 6:00 AM")
+        Shift.objects.create(code="G", timing="8:00 AM - 5:00 PM")
+
+        self.client.force_login(self.requester)
+        resp = self.client.post(
+            reverse("gatepass:create_outpass"),
+            {
+                "l1_assigned_approver": self.hod.pk,
+                "exit_type": Gatepass.ExitType.OFFICIAL,
+                "shift": shift_a.pk,
+                "shift_detail": Gatepass.ShiftDetail.TWO_HR,
+                "purpose": "Shift A bank visit",
+            },
+        )
+        self.assertEqual(resp.status_code, 302)
+        gp = Gatepass.objects.get(purpose="Shift A bank visit")
+        self.assertEqual(gp.shift, shift_a)
+        detail = self.client.get(reverse("gatepass:pass_detail", args=[gp.pass_number]))
+        self.assertContains(detail, "Shift A (6:00 AM - 2:00 PM)")

@@ -8,7 +8,7 @@ from django.core.validators import EmailValidator
 from django.db.models import Q
 from django.utils import timezone
 from accounts.models import User
-from .models import Gatepass, VisitorCategory
+from .models import Gatepass, Shift, VisitorCategory
 
 
 L1_APPROVER_ROLES = (User.Role.HOD, User.Role.LOGISTICS, User.Role.ADMIN)
@@ -205,12 +205,17 @@ class EmployeeOutPassForm(forms.ModelForm):
             "l1_assigned_approver",
             "l2_assigned_approver",
             "exit_type",
+            "shift",
             "shift_detail",
             "visit_destination",
             "purpose",
             "vehicle_no",
             "expected_return_time",
         ]
+        labels = {
+            "shift": "Shift",
+            "shift_detail": "Permission / Leave Type",
+        }
         widgets = {
             "purpose": forms.Textarea(attrs={"rows": 2}),
             "expected_return_time": forms.DateTimeInput(attrs={"type": "datetime-local"}),
@@ -256,6 +261,8 @@ class EmployeeOutPassEditForm(forms.ModelForm):
         model = Gatepass
         fields = [
             "exit_type",
+            "shift",
+            "shift_detail",
             "visit_destination",
             "purpose",
             "vehicle_no",

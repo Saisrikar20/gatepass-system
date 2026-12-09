@@ -266,11 +266,11 @@ def export_excel_csv(request):
     writer = csv.writer(response)
     writer.writerow([
         "Pass No.", "Date", "System", "Category", "Visitor Type", "Name",
-        "Emp No.", "Host Emp ID", "Department", "Shift Detail", "Validity",
+        "Emp No.", "Host Emp ID", "Department", "Shift", "Shift Detail", "Validity",
         "Phone", "Email", "Visit / Destination", "Purpose", "By Van / Car No.",
         "Km Out", "Km In", "Status", "Prepared By", "L1 Approver", "L2 Approver",
     ])
-    for gp in qs:
+    for gp in qs.select_related("shift"):
         writer.writerow([
             gp.pass_number,
             gp.date.strftime("%d/%m/%Y") if gp.date else "",
@@ -281,6 +281,7 @@ def export_excel_csv(request):
             gp.employee_no,
             gp.host_emp_id,
             gp.from_department.code if gp.from_department else "",
+            gp.shift.code if gp.shift else "",
             gp.get_shift_detail_display() if gp.shift_detail else "",
             gp.visitor_validity,
             gp.visitor_phone,

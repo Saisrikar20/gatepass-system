@@ -1,7 +1,14 @@
 from django import forms
 from django.contrib import admin, messages
 from django.core.mail import get_connection, send_mail
-from .models import Gatepass, GatepassAuditLog, SMTPSettings, VisitorCategory
+from .models import Gatepass, GatepassAuditLog, SMTPSettings, Shift, VisitorCategory
+
+
+@admin.register(Shift)
+class ShiftAdmin(admin.ModelAdmin):
+    list_display = ("code", "timing", "is_active")
+    list_filter = ("is_active",)
+    search_fields = ("code", "timing")
 
 
 class SMTPSettingsForm(forms.ModelForm):
@@ -78,8 +85,8 @@ class VisitorCategoryAdmin(admin.ModelAdmin):
 
 @admin.register(Gatepass)
 class GatepassAdmin(admin.ModelAdmin):
-    list_display = ("pass_number", "system_type", "category", "person_name", "from_department", "status", "l1_assigned_approver", "l2_assigned_approver", "date")
-    list_filter = ("system_type", "category", "status", "from_department")
+    list_display = ("pass_number", "system_type", "category", "person_name", "from_department", "shift", "status", "l1_assigned_approver", "l2_assigned_approver", "date")
+    list_filter = ("system_type", "category", "status", "from_department", "shift")
     search_fields = ("pass_number", "person_name", "vehicle_no")
 
 

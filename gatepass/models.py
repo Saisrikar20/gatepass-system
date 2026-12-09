@@ -24,6 +24,18 @@ class VisitorCategory(models.Model):
         return self.name
 
 
+class Shift(models.Model):
+    code = models.CharField(max_length=10, unique=True)
+    timing = models.CharField(max_length=50)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["code"]
+
+    def __str__(self):
+        return f"Shift {self.code} ({self.timing})"
+
+
 class SMTPSettings(models.Model):
     is_enabled = models.BooleanField(default=False, verbose_name="Enable SMTP")
     host = models.CharField(max_length=255, blank=True, help_text="e.g. smtp.office365.com or internal mail relay")
@@ -120,6 +132,9 @@ class Gatepass(models.Model):
 
     # Employee Outpass Shift & ID Fields
     employee_no = models.CharField(max_length=50, blank=True, help_text="Employee No.")
+    shift = models.ForeignKey(
+        Shift, on_delete=models.SET_NULL, null=True, blank=True, related_name="gatepasses"
+    )
     shift_detail = models.CharField(
         max_length=20, choices=ShiftDetail.choices, blank=True, help_text="Shift / Permission Duration"
     )
