@@ -31,7 +31,7 @@
         <div class="pass-no-photo">No Photo</div>
       {% endif %}
       <div class="pass-person-name">{{ gp.person_name }}</div>
-      <div class="pass-company">{{ gp.visitor_company|default:"Individual Visitor" }}</div>
+      <div class="pass-company">{{ gp.get_visitor_type_display }} • {{ gp.visitor_company|default:"Individual" }}</div>
       <div style="margin-top:8px;">
         {% if gp.status == "APPROVED" or gp.status == "ACTIVE_AT_GATE" or gp.status == "COMPLETED" %}
           <span class="badge badge-APPROVED">CONFIRMED</span>
@@ -43,16 +43,16 @@
 
     <div class="pass-fields">
       <div>
-        <div class="pass-field-label">Host / Dept</div>
-        <div class="pass-field-value">{{ gp.host_employee|default:"-" }} ({{ gp.from_department.code }})</div>
+        <div class="pass-field-label">Host / Emp ID</div>
+        <div class="pass-field-value">{{ gp.host_employee|default:"-" }}{% if gp.host_emp_id %} ({{ gp.host_emp_id }}){% endif %} • {{ gp.from_department.code }}</div>
       </div>
       <div>
-        <div class="pass-field-label">Date</div>
-        <div class="pass-field-value">{{ gp.date }}</div>
+        <div class="pass-field-label">Date / Validity</div>
+        <div class="pass-field-value">{{ gp.date }}{% if gp.visitor_validity %} • {{ gp.visitor_validity }}{% endif %}</div>
       </div>
       <div>
-        <div class="pass-field-label">Phone</div>
-        <div class="pass-field-value">{{ gp.visitor_phone|default:"-" }}</div>
+        <div class="pass-field-label">Phone / Email</div>
+        <div class="pass-field-value">{{ gp.visitor_phone|default:"-" }}{% if gp.visitor_email %}<br>{{ gp.visitor_email }}{% endif %}</div>
       </div>
       <div>
         <div class="pass-field-label">Purpose</div>

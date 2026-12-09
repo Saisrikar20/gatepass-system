@@ -153,3 +153,17 @@ SHORT_DATE_FORMAT = 'd/m/Y'
 DATETIME_FORMAT = 'd/m/Y H:i'
 SHORT_DATETIME_FORMAT = 'd/m/Y H:i'
 DATE_INPUT_FORMATS = ['%d/%m/%Y', '%Y-%m-%d']
+
+import os
+if os.environ.get('EMAIL_HOST'):
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+            'HOST': os.environ.get('EMAIL_HOST', ''),
+            'PORT': int(os.environ.get('EMAIL_PORT', '587')),
+            'USER': os.environ.get('EMAIL_HOST_USER', ''),
+            'PASSWORD': os.environ.get('EMAIL_HOST_PASSWORD', ''),
+            'USE_TLS': os.environ.get('EMAIL_USE_TLS', 'True') == 'True',
+        },
+    }
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'gatepass@mitsubaindia.com')

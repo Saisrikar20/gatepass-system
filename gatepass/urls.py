@@ -6,6 +6,7 @@ app_name = "gatepass"
 urlpatterns = [
     path("", views.home, name="home"),
     path("dashboard/", views.dashboard, name="dashboard"),
+    path("export/", views.export_excel_csv, name="export_excel_csv"),
     path("visitor/", views.visitor_portal, name="visitor_portal"),
     path("employee/", views.employee_portal, name="employee_portal"),
     path("visitor/new/", views.create_visitor_pass, name="create_visitor"),

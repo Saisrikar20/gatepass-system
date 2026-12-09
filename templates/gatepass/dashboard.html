@@ -45,7 +45,19 @@
 {% endif %}
 
 <div class="card">
-  <h2>My Recent Gatepasses</h2>
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
+    <h2 style="margin:0;border:none;padding:0;">My Recent Gatepasses</h2>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <form method="get" style="display:flex;gap:6px;align-items:center;">
+        <input type="text" name="q" value="{{ q }}" placeholder="Search Pass, Name, Emp No..." style="padding:6px 10px;border:1px solid #cbd5e1;width:240px;">
+        <button type="submit" class="btn btn-primary" style="padding:6px 12px;">Search</button>
+        {% if q %}<a href="{% url 'gatepass:dashboard' %}" class="btn btn-outline" style="padding:6px 10px;">Clear</a>{% endif %}
+      </form>
+      {% if user.is_approver or user.is_security or user.is_staff %}
+      <a href="{% url 'gatepass:export_excel_csv' %}{% if q %}?q={{ q|urlencode }}{% endif %}" class="btn btn-success" style="padding:6px 12px;">Export Excel (CSV)</a>
+      {% endif %}
+    </div>
+  </div>
   <table>
     <tr><th>Pass No.</th><th>System</th><th>Category</th><th>Name</th><th>Date</th><th>Status</th><th>View</th></tr>
     {% for gp in my_passes %}

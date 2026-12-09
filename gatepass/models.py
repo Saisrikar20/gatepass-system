@@ -21,6 +21,18 @@ class Gatepass(models.Model):
         OFFICIAL = "OFFICIAL", "Official"
         PERSONAL = "PERSONAL", "Personal"
 
+    class VisitorType(models.TextChoices):
+        VISITOR = "VISITOR", "Visitor"
+        INTERVIEW = "INTERVIEW", "Interview"
+        INTERNSHIP = "INTERNSHIP", "Internship"
+        TRAINING = "TRAINING", "Training"
+
+    class ShiftDetail(models.TextChoices):
+        TWO_HR = "2HR", "2 Hours Permission"
+        ONE_HR = "1HR", "1 Hour Permission"
+        HALF_DAY = "HALFDAY", "Half Day"
+        LEAVE = "LEAVE", "Leave / Full Day"
+
     class Status(models.TextChoices):
         PENDING_L1 = "PENDING_L1", "Pending L1 Approval"
         PENDING_L2 = "PENDING_L2", "Pending L2 Approval"
@@ -48,15 +60,27 @@ class Gatepass(models.Model):
     vehicle_no = models.CharField(max_length=50, blank=True, help_text="By Van / Car No.")
 
     # Visitor-Specific Fields (Digital Pass + Photo ID)
+    visitor_type = models.CharField(
+        max_length=20, choices=VisitorType.choices, default=VisitorType.VISITOR, blank=True
+    )
     visitor_photo = models.ImageField(upload_to="visitor_photos/", blank=True, null=True)
     visitor_phone = models.CharField(max_length=20, blank=True)
+    visitor_email = models.EmailField(blank=True)
+    visitor_validity = models.CharField(max_length=100, blank=True, help_text="Pass Validity (e.g. Same Day / 4 hrs)")
     visitor_company = models.CharField(max_length=150, blank=True)
+    host_emp_id = models.CharField(max_length=50, blank=True, help_text="Host Employee ID")
     host_employee = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
         related_name="hosted_visitors",
+    )
+
+    # Employee Outpass Shift & ID Fields
+    employee_no = models.CharField(max_length=50, blank=True, help_text="Employee No.")
+    shift_detail = models.CharField(
+        max_length=20, choices=ShiftDetail.choices, blank=True, help_text="Shift / Permission Duration"
     )
 
     # Timing & Odometer

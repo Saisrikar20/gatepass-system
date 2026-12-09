@@ -574,3 +574,66 @@ class GatepassSystemTests(TestCase):
 
         self.client.logout()
         self.assertEqual(self.client.get(reverse("gatepass:create_visitor")).status_code, 200)
+
+    def test_visitor_subtypes_and_digital_pass_fields(self):
+        response = self.client.post(
+            reverse("gatepass:create_visitor"),
+            {
+                "visitor_type": Gatepass.VisitorType.INTERVIEW,
+                "person_name": "Priya Candidate",
+                "visitor_phone": "9876543210",
+                "visitor_email": "priya@example.com",
+                "visitor_company": "University",
+                "from_department": self.dept.pk,
+                "host_emp_id": "EMP-102",
+                "purpose": "Technical Interview",
+                "visitor_validity": "Same Day (4 hrs)",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        gp = Gatepass.objects.get(person_name="Priya Candidate")
+        self.assertEqual(gp.visitor_type, Gatepass.VisitorType.INTERVIEW)
+        self.assertEqual(gp.visitor_email, "priya@example.com")
+        self.assertEqual(gp.host_emp_id, "EMP-102")
+        digital = self.client.get(reverse("gatepass:visitor_digital_pass", args=[gp.pass_number]))
+        self.assertContains(digital, "Interview")
+        self.assertContains(digital, "EMP-102")
+
+    def test_quick_search_and_excel_export(self):
+        Gatepass.objects.create(
+            category=Gatepass.PassCategory.EMPLOYEE_OUT,
+            status=Gatepass.Status.PENDING_L2,
+            from_department=self.dept,
+            person_name="emp1",
+            employee_no="EMP-999",
+            shift_detail=Gatepass.ShiftDetail.TWO_HR,
+            purpose="Quick Search Target",
+            prepared_by=self.requester,
+        )
+        self.client.force_login(self.hr)
+        dash = self.client.get(reverse("gatepass:dashboard"), {"q": "EMP-999"})
+        self.assertContains(dash, "emp1")
+        export_resp = self.client.get(reverse("gatepass:export_excel_csv"), {"q": "EMP-999"})
+        self.assertEqual(export_resp.status_code, 200)
+        self.assertIn("EMP-999", export_resp.content.decode("utf-8-sig"))
+
+    def test_visitor_pass_email_sent_to_given_email(self):
+        from django.core import mail
+
+        response = self.client.post(
+            reverse("gatepass:create_visitor"),
+            {
+                "visitor_type": Gatepass.VisitorType.TRAINING,
+                "person_name": "Kiran Trainee",
+                "visitor_phone": "9876500000",
+                "visitor_email": "kiran@example.com",
+                "from_department": self.dept.pk,
+                "host_emp_id": "EMP-501",
+                "purpose": "Safety Training",
+                "visitor_validity": "2 Days",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["kiran@example.com"])
+        self.assertIn("Kiran Trainee", mail.outbox[0].body)

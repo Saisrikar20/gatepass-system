@@ -61,19 +61,26 @@ class VisitorPassForm(forms.ModelForm):
     class Meta:
         model = Gatepass
         fields = [
+            "visitor_type",
             "person_name",
             "visitor_phone",
+            "visitor_email",
             "visitor_company",
             "from_department",
+            "host_emp_id",
             "host_employee",
             "purpose",
-            "expected_out_time",
+            "visitor_validity",
             "expected_return_time",
             "visitor_photo",
         ]
+        labels = {
+            "visitor_type": "Visitor Category",
+            "person_name": "Visitor Name",
+            "expected_return_time": "In-Time",
+        }
         widgets = {
             "purpose": forms.Textarea(attrs={"rows": 2}),
-            "expected_out_time": forms.DateTimeInput(attrs={"type": "datetime-local"}),
             "expected_return_time": forms.DateTimeInput(attrs={"type": "datetime-local"}),
         }
 
@@ -99,6 +106,7 @@ class EmployeeOutPassForm(forms.ModelForm):
         if user is not None:
             self.initial["person_name"] = user.get_full_name() or user.username
             self.initial["from_department"] = user.department
+            self.initial["employee_no"] = user.employee_id
             self.fields["person_name"].disabled = True
             self.fields["from_department"].disabled = True
             if user.role in self.L1_ROLES:
@@ -117,19 +125,19 @@ class EmployeeOutPassForm(forms.ModelForm):
         model = Gatepass
         fields = [
             "person_name",
+            "employee_no",
             "from_department",
             "l1_assigned_approver",
             "l2_assigned_approver",
             "exit_type",
+            "shift_detail",
             "visit_destination",
             "purpose",
             "vehicle_no",
-            "expected_out_time",
             "expected_return_time",
         ]
         widgets = {
             "purpose": forms.Textarea(attrs={"rows": 2}),
-            "expected_out_time": forms.DateTimeInput(attrs={"type": "datetime-local"}),
             "expected_return_time": forms.DateTimeInput(attrs={"type": "datetime-local"}),
         }
 
@@ -175,14 +183,12 @@ class EmployeeOutPassEditForm(forms.ModelForm):
             "visit_destination",
             "purpose",
             "vehicle_no",
-            "expected_out_time",
             "expected_return_time",
             "l1_assigned_approver",
             "l2_assigned_approver",
         ]
         widgets = {
             "purpose": forms.Textarea(attrs={"rows": 2}),
-            "expected_out_time": forms.DateTimeInput(attrs={"type": "datetime-local"}),
             "expected_return_time": forms.DateTimeInput(attrs={"type": "datetime-local"}),
         }
 
@@ -197,7 +203,6 @@ class VehiclePassForm(forms.ModelForm):
             "from_department",
             "visit_destination",
             "purpose",
-            "expected_out_time",
             "expected_return_time",
         ]
         labels = {
@@ -206,7 +211,6 @@ class VehiclePassForm(forms.ModelForm):
         }
         widgets = {
             "purpose": forms.Textarea(attrs={"rows": 2}),
-            "expected_out_time": forms.DateTimeInput(attrs={"type": "datetime-local"}),
             "expected_return_time": forms.DateTimeInput(attrs={"type": "datetime-local"}),
         }
 

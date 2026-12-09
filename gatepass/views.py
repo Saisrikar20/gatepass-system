@@ -19,6 +19,50 @@ def _log_audit(gatepass, user, action, remarks="", request=None):
     )
 
 
+def _send_visitor_pass_email(gp, request=None):
+    """Send Digital Visitor Pass details to gp.visitor_email if provided."""
+    if not gp.has_digital_pass or not gp.visitor_email:
+        return
+    from django.conf import settings
+    from django.core.mail import EmailMultiAlternatives
+
+    pass_url = request.build_absolute_uri(f"/pass/{gp.pass_number}/digital/") if request else f"/pass/{gp.pass_number}/digital/"
+    subject = f"Mitsuba Digital Visitor Pass #{gp.pass_number} ({gp.get_status_display()})"
+    text_body = (
+        f"MITSUBA INDIA PRIVATE LIMITED - Digital Visitor Pass\n"
+        f"Pass No.: #{gp.pass_number}\n"
+        f"Category: {gp.get_visitor_type_display()}\n"
+        f"Name: {gp.person_name}\n"
+        f"Department: {gp.from_department.code if gp.from_department else '-'}\n"
+        f"Host Emp ID: {gp.host_emp_id or '-'}\n"
+        f"Validity: {gp.visitor_validity or '-'}\n"
+        f"Purpose: {gp.purpose}\n"
+        f"Status: {gp.get_status_display()}\n"
+        f"View Pass: {pass_url}\n"
+    )
+    html_body = (
+        f"<div style='font-family:Segoe UI,Arial,sans-serif;max-width:480px;border:1px solid #dbe2ea;padding:20px;'>"
+        f"<h2 style='color:#001242;margin-top:0;'>MITSUBA INDIA PRIVATE LIMITED</h2>"
+        f"<p><strong>Digital Visitor Pass #{gp.pass_number}</strong> — {gp.get_status_display()}</p>"
+        f"<p><strong>Name:</strong> {gp.person_name}<br>"
+        f"<strong>Category:</strong> {gp.get_visitor_type_display()}<br>"
+        f"<strong>Department:</strong> {gp.from_department.code if gp.from_department else '-'}<br>"
+        f"<strong>Host Emp ID:</strong> {gp.host_emp_id or '-'}<br>"
+        f"<strong>Validity:</strong> {gp.visitor_validity or '-'}<br>"
+        f"<strong>Purpose:</strong> {gp.purpose}</p>"
+        f"<div style='margin:16px 0;'>{gp.qr_svg}</div>"
+        f"<p><a href='{pass_url}'>Open Digital Visitor Pass</a></p>"
+        f"</div>"
+    )
+    try:
+        msg = EmailMultiAlternatives(subject, text_body, settings.DEFAULT_FROM_EMAIL, [gp.visitor_email])
+        msg.attach_alternative(html_body, "text/html")
+        msg.send(fail_silently=False)
+        _log_audit(gp, request.user if request else None, "EMAIL_SENT", f"Sent to {gp.visitor_email}", request)
+    except Exception:
+        pass
+
+
 def _can_manage_pending_outpass(user, gatepass):
     if (
         gatepass.category != Gatepass.PassCategory.EMPLOYEE_OUT
@@ -59,7 +103,7 @@ def home(request):
 @login_required
 def dashboard(request):
     user = request.user
-    if user.role == user.Role.ADMIN or user.is_staff:
+    if user.role in {user.Role.ADMIN, user.Role.HR} or user.is_staff:
         my_passes = Gatepass.objects.all()
     else:
         my_passes = Gatepass.objects.filter(
@@ -81,7 +125,7 @@ def dashboard(request):
         )
         | Q(prepared_by=user)
         | Q(l2_assigned_approver=user)
-    )[:15]
+    )
     pending_approvals = Gatepass.objects.none()
 
     if user.is_approver:
@@ -139,13 +183,84 @@ def dashboard(request):
             )
             pending_approvals = pending_l1 | pending_l2
 
+    q = request.GET.get("q", "").strip()
+    if q:
+        my_passes = my_passes.filter(
+            Q(pass_number__icontains=q)
+            | Q(person_name__icontains=q)
+            | Q(employee_no__icontains=q)
+            | Q(host_emp_id__icontains=q)
+            | Q(vehicle_no__icontains=q)
+            | Q(purpose__icontains=q)
+            | Q(from_department__code__icontains=q)
+        )
+
     context = {
-        "my_passes": my_passes,
+        "q": q,
+        "my_passes": my_passes[:15],
         "pending_approvals": pending_approvals,
         "ready_count": Gatepass.objects.filter(status=Gatepass.Status.APPROVED).count(),
         "active_count": Gatepass.objects.filter(status=Gatepass.Status.ACTIVE_AT_GATE).count(),
     }
     return render(request, "gatepass/dashboard.html", context)
+
+
+@login_required
+def export_excel_csv(request):
+    import csv
+    from django.http import HttpResponse
+
+    if not (request.user.is_approver or request.user.is_security or request.user.is_staff):
+        raise PermissionDenied("Only Approvers, HR/Time Office, Security, or Admin can export.")
+
+    q = request.GET.get("q", "").strip()
+    qs = Gatepass.objects.select_related("from_department", "prepared_by", "l1_approver", "l2_approver")
+    if q:
+        qs = qs.filter(
+            Q(pass_number__icontains=q)
+            | Q(person_name__icontains=q)
+            | Q(employee_no__icontains=q)
+            | Q(host_emp_id__icontains=q)
+            | Q(vehicle_no__icontains=q)
+            | Q(purpose__icontains=q)
+            | Q(from_department__code__icontains=q)
+        )
+
+    response = HttpResponse(content_type="text/csv; charset=utf-8-sig")
+    response["Content-Disposition"] = 'attachment; filename="mitsuba_gatepasses_excel.csv"'
+    writer = csv.writer(response)
+    writer.writerow([
+        "Pass No.", "Date", "System", "Category", "Visitor Type", "Name",
+        "Emp No.", "Host Emp ID", "Department", "Shift Detail", "Validity",
+        "Phone", "Email", "Visit / Destination", "Purpose", "By Van / Car No.",
+        "Km Out", "Km In", "Status", "Prepared By", "L1 Approver", "L2 Approver",
+    ])
+    for gp in qs:
+        writer.writerow([
+            gp.pass_number,
+            gp.date.strftime("%d/%m/%Y") if gp.date else "",
+            gp.system_type,
+            gp.get_category_display(),
+            gp.get_visitor_type_display() if gp.category == Gatepass.PassCategory.VISITOR else "",
+            gp.person_name,
+            gp.employee_no,
+            gp.host_emp_id,
+            gp.from_department.code if gp.from_department else "",
+            gp.get_shift_detail_display() if gp.shift_detail else "",
+            gp.visitor_validity,
+            gp.visitor_phone,
+            gp.visitor_email,
+            gp.visit_destination,
+            gp.purpose,
+            gp.vehicle_no,
+            gp.km_out or "",
+            gp.km_in or "",
+            gp.get_status_display(),
+            gp.prepared_by.username if gp.prepared_by else "Self-Registered Visitor",
+            gp.l1_approver.username if gp.l1_approver else "",
+            gp.l2_approver.username if gp.l2_approver else "",
+        ])
+    return response
 
 
 def _handle_create(request, form_class, template_name, title):
@@ -168,6 +283,8 @@ def _handle_create(request, form_class, template_name, title):
                     gp.l1_assigned_approver = form.cleaned_data["l1_assigned_approver"]
             gp.save()
             _log_audit(gp, request.user, "CREATED", f"{gp.get_category_display()} submitted", request)
+            if gp.has_digital_pass and gp.visitor_email:
+                _send_visitor_pass_email(gp, request)
             messages.success(request, f"Gatepass #{gp.pass_number} created successfully.")
             if gp.has_digital_pass:
                 if not request.user.is_authenticated:
