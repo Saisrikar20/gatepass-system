@@ -64,14 +64,16 @@
       <div style="display:inline-block;padding:8px;background:#fff;border:1px solid #dbe2ea;border-radius:8px;">
         {{ gp.qr_svg|safe }}
       </div>
-      <div style="font-size:11px;color:#64748b;margin-top:4px;">Dynamic Pass QR • #{{ gp.pass_number }}</div>
+      <div style="font-size:13px;font-weight:800;color:#001242;margin-top:6px;letter-spacing:0.6px;">{{ gp.digital_code }}</div>
+      <div style="font-size:11px;color:#64748B;">Unique Digital Pass QR • #{{ gp.pass_number }}</div>
     </div>
 
-    {% if user.is_authenticated %}
-    <div style="margin-top:20px;padding-top:16px;border-top:1px solid #e2e8f0;text-align:center;">
+    <div style="margin-top:20px;padding-top:16px;border-top:1px solid #e2e8f0;display:flex;flex-direction:column;gap:10px;text-align:center;">
+      {% if user.is_authenticated %}
       <a href="{% url 'gatepass:pass_detail' gp.pass_number %}" class="btn btn-outline" style="width:100%;">View Approval &amp; Audit Log</a>
+      {% endif %}
+      <a href="{% url 'gatepass:home' %}" class="btn btn-primary" style="width:100%;">Exit</a>
     </div>
-    {% endif %}
   </div>
 </div>
 {% endblock %}

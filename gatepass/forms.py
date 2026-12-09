@@ -1,8 +1,12 @@
 import base64
 import binascii
+import re
+from datetime import datetime
 from django import forms
 from django.core.files.base import ContentFile
+from django.core.validators import EmailValidator
 from django.db.models import Q
+from django.utils import timezone
 from accounts.models import User
 from .models import Gatepass, VisitorCategory
 
@@ -37,18 +41,17 @@ def _configure_l2_approver_field(field):
 
 class VisitorPassForm(forms.ModelForm):
     webcam_photo_data = forms.CharField(widget=forms.HiddenInput(), required=False)
-    visitor_category = forms.ModelChoiceField(
-        queryset=VisitorCategory.objects.filter(is_active=True),
-        required=False,
-        label="Visitor Category (Dropdown)",
-        empty_label="-- Select Category --",
+    visitor_type = forms.CharField(
+        required=True,
+        label="Visitor Category",
+        widget=forms.TextInput(
+            attrs={
+                "list": "visitor_category_list",
+                "placeholder": "Select or type category...",
+                "autocomplete": "off",
+            }
+        ),
     )
-    custom_visitor_category = forms.CharField(
-        required=False,
-        label="Or Type Visitor Category",
-        widget=forms.TextInput(attrs={"placeholder": "Type custom category (saved to DB)"}),
-    )
-    visitor_type = forms.CharField(widget=forms.HiddenInput(), required=False)
 
     def clean_webcam_photo_data(self):
         field_name = self.add_prefix("webcam_photo_data")
@@ -75,8 +78,6 @@ class VisitorPassForm(forms.ModelForm):
     class Meta:
         model = Gatepass
         fields = [
-            "visitor_category",
-            "custom_visitor_category",
             "visitor_type",
             "person_name",
             "visitor_phone",
@@ -88,49 +89,77 @@ class VisitorPassForm(forms.ModelForm):
             "purpose",
             "visitor_validity",
             "expected_return_time",
-            "visitor_photo",
         ]
         labels = {
             "person_name": "Visitor Name",
-            "visitor_validity": "Visitor Validity (Time Range)",
+            "visitor_company": "From",
+            "visitor_validity": "Visitor Validity",
             "expected_return_time": "In-Time",
         }
         widgets = {
             "purpose": forms.Textarea(attrs={"rows": 2}),
-            "visitor_validity": forms.TextInput(attrs={"placeholder": "e.g. 09:30 to 17:30"}),
+            "visitor_phone": forms.TextInput(
+                attrs={
+                    "placeholder": "10-digit mobile number",
+                    "pattern": r"\d{10}",
+                    "maxlength": "10",
+                    "inputmode": "numeric",
+                }
+            ),
+            "visitor_email": forms.EmailInput(attrs={"placeholder": "visitor@example.com"}),
+            "visitor_validity": forms.HiddenInput(),
             "expected_return_time": forms.DateTimeInput(attrs={"type": "datetime-local"}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.category_choices = VisitorCategory.objects.filter(is_active=True)
         self.fields["visitor_phone"].required = True
+        self.fields["visitor_email"].required = True
 
-    def clean(self):
-        cleaned_data = super().clean()
-        selected_cat = cleaned_data.get("visitor_category")
-        custom_cat = (cleaned_data.get("custom_visitor_category") or "").strip()
-        raw_type = (cleaned_data.get("visitor_type") or "").strip()
-        if not selected_cat and not custom_cat and not raw_type:
-            self.add_error(
-                "visitor_category",
-                "Please select a Visitor Category or type a custom category.",
-            )
-        return cleaned_data
+    def clean_visitor_type(self):
+        val = (self.cleaned_data.get("visitor_type") or "").strip()
+        if not val:
+            raise forms.ValidationError("Please select or type a Visitor Category.")
+        return val
+
+    def clean_visitor_phone(self):
+        phone = (self.cleaned_data.get("visitor_phone") or "").strip()
+        if not re.fullmatch(r"\d{10}", phone):
+            raise forms.ValidationError("Phone number must be exactly 10 digits.")
+        return phone
+
+    def clean_visitor_email(self):
+        email = (self.cleaned_data.get("visitor_email") or "").strip().lower()
+        if email:
+            EmailValidator()(email)
+        return email
+
+    def clean_visitor_validity(self):
+        val = (self.cleaned_data.get("visitor_validity") or "").strip()
+        if " to " in val:
+            parts = val.split(" to ", 1)
+            try:
+                start_dt = timezone.make_aware(datetime.strptime(parts[0].strip(), "%d/%m/%Y %H:%M"))
+                end_dt = timezone.make_aware(datetime.strptime(parts[1].strip(), "%d/%m/%Y %H:%M"))
+            except ValueError:
+                return val
+            if end_dt <= start_dt:
+                raise forms.ValidationError("Validity end time must be after start time.")
+            if end_dt <= timezone.localtime():
+                raise forms.ValidationError("Validity end time must be in the future.")
+        return val
 
     def save(self, commit=True):
         instance = super().save(commit=False)
         instance.category = Gatepass.PassCategory.VISITOR
         instance.system_type = Gatepass.SystemType.IN_PASS
-        custom_cat = (self.cleaned_data.get("custom_visitor_category") or "").strip()
-        selected_cat = self.cleaned_data.get("visitor_category")
-        if custom_cat:
-            cat_obj, _ = VisitorCategory.objects.get_or_create(name=custom_cat)
+        cat_name = (self.cleaned_data.get("visitor_type") or "").strip()
+        if cat_name:
+            cat_obj, _ = VisitorCategory.objects.get_or_create(name=cat_name)
             instance.visitor_category = cat_obj
             instance.visitor_type = cat_obj.name
-        elif selected_cat:
-            instance.visitor_category = selected_cat
-            instance.visitor_type = selected_cat.name
-        elif not instance.visitor_type:
+        else:
             instance.visitor_type = Gatepass.VisitorType.VISITOR
 
         b64 = self.cleaned_data.get("webcam_photo_data")

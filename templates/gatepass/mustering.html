@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Emergency Mustering - Mitsuba Gatepass{% endblock %}
+{% block content %}
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+    <h2 style="margin:0;border:none;padding:0;">24/7 Emergency Mustering &amp; Headcount</h2>
+    <div style="font-size:13px;color:var(--mitsuba-muted);">Generated: {{ generated_at }}</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Visitors Currently Inside Plant ({{ visitors_inside|length }})</h2>
+  <table>
+    <tr><th>Pass No.</th><th>Name</th><th>Company</th><th>Dept.</th><th>Host Emp ID</th><th>Checked In</th></tr>
+    {% for gp in visitors_inside %}
+    <tr>
+      <td><strong>#{{ gp.pass_number }}</strong></td>
+      <td>{{ gp.person_name }}</td>
+      <td>{{ gp.visitor_company|default:"-" }}</td>
+      <td>{{ gp.from_department.code }}</td>
+      <td>{{ gp.host_emp_id|default:"-" }}</td>
+      <td>{{ gp.actual_gate_out_or_in }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6">No visitors currently inside the plant.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <h2>Employees &amp; Vehicles Currently Outside ({{ staff_or_vehicles_out|length }})</h2>
+  <table>
+    <tr><th>Pass No.</th><th>Category</th><th>Name</th><th>Dept.</th><th>Vehicle</th><th>Checked Out</th></tr>
+    {% for gp in staff_or_vehicles_out %}
+    <tr>
+      <td><strong>#{{ gp.pass_number }}</strong></td>
+      <td>{{ gp.get_category_display }}</td>
+      <td>{{ gp.person_name }}</td>
+      <td>{{ gp.from_department.code }}</td>
+      <td>{{ gp.vehicle_no|default:"-" }}</td>
+      <td>{{ gp.actual_gate_out_or_in }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6">No employees or vehicles currently outside.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

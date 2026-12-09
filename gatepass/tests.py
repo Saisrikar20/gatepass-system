@@ -46,9 +46,10 @@ class GatepassSystemTests(TestCase):
         response = self.client.post(
             reverse("gatepass:create_visitor"),
             {
-                "custom_visitor_category": "Visitor",
+                "visitor_type": "Visitor",
                 "person_name": "Captured Visitor",
                 "visitor_phone": "9876543210",
+                "visitor_email": "captured@example.com",
                 "visitor_company": "Test Company",
                 "from_department": self.dept.pk,
                 "purpose": "Meeting",
@@ -662,3 +663,136 @@ class GatepassSystemTests(TestCase):
         self.client.force_login(staff_non_super)
         resp_denied = self.client.get("/admin/gatepass/smtpsettings/")
         self.assertEqual(resp_denied.status_code, 403)
+
+    def test_phone_must_be_10_digits_and_email_validated(self):
+        bad_phone = self.client.post(
+            reverse("gatepass:create_visitor"),
+            {
+                "visitor_type": "Visitor",
+                "person_name": "Bad Phone",
+                "visitor_phone": "12345",
+                "visitor_email": "bad-email",
+                "from_department": self.dept.pk,
+                "purpose": "Visit",
+            },
+        )
+        self.assertEqual(bad_phone.status_code, 200)
+        self.assertContains(bad_phone, "Phone number must be exactly 10 digits.")
+        self.assertContains(bad_phone, "Enter a valid email address.")
+
+        good = self.client.post(
+            reverse("gatepass:create_visitor"),
+            {
+                "visitor_type": "Visitor",
+                "person_name": "Valid Visitor",
+                "visitor_phone": "9876543210",
+                "visitor_email": "VALID@EXAMPLE.COM",
+                "from_department": self.dept.pk,
+                "purpose": "Visit",
+            },
+        )
+        self.assertEqual(good.status_code, 302)
+        gp = Gatepass.objects.get(person_name="Valid Visitor")
+        self.assertEqual(gp.visitor_email, "valid@example.com")
+
+    def test_24x7_health_mustering_escalation_and_km_guard(self):
+        health = self.client.get(reverse("gatepass:health_check"))
+        self.assertEqual(health.status_code, 200)
+        self.assertEqual(health.json()["status"], "ok")
+
+        gp = Gatepass.objects.create(
+            category=Gatepass.PassCategory.EMPLOYEE_OUT,
+            from_department=self.dept,
+            person_name="emp1",
+            purpose="Night shift exit",
+            prepared_by=self.requester,
+            l1_assigned_approver=self.hod,
+        )
+        self.client.force_login(self.requester)
+        esc = self.client.post(reverse("gatepass:escalate_unseen", args=[gp.pass_number]))
+        self.assertEqual(esc.status_code, 302)
+        gp.refresh_from_db()
+        self.assertEqual(gp.status, Gatepass.Status.PENDING_L2)
+        self.assertTrue(gp.audit_logs.filter(action="ESCALATED_UNSEEN").exists())
+
+        self.client.force_login(self.hr)
+        self.client.post(reverse("gatepass:approve_reject", args=[gp.pass_number]), {"decision": "APPROVE"})
+        self.client.force_login(self.security)
+        self.client.post(
+            reverse("gatepass:security_gate_action", args=[gp.pass_number]),
+            {"gate_action": "CHECK_IN_OR_OUT", "km_out": "abc"},
+        )
+        gp.refresh_from_db()
+        self.assertEqual(gp.status, Gatepass.Status.APPROVED)
+
+        self.client.post(
+            reverse("gatepass:security_gate_action", args=[gp.pass_number]),
+            {"gate_action": "CHECK_IN_OR_OUT", "km_out": "100"},
+        )
+        mustering = self.client.get(reverse("gatepass:mustering_report"))
+        self.assertEqual(mustering.status_code, 200)
+        self.assertContains(mustering, f"#{gp.pass_number}")
+
+    def test_unique_digital_code_and_gate_time_in_out_scan(self):
+        v1 = Gatepass.objects.create(
+            category=Gatepass.PassCategory.VISITOR,
+            from_department=self.dept,
+            person_name="Scan Visitor 1",
+            visitor_phone="9876543210",
+            purpose="Vendor Visit",
+            status=Gatepass.Status.APPROVED,
+            prepared_by=self.requester,
+        )
+        v2 = Gatepass.objects.create(
+            category=Gatepass.PassCategory.VISITOR,
+            from_department=self.dept,
+            person_name="Scan Visitor 2",
+            visitor_phone="9876543211",
+            purpose="Audit",
+            status=Gatepass.Status.APPROVED,
+            prepared_by=self.requester,
+        )
+        self.assertTrue(v1.digital_code.startswith(f"MIPL-{v1.pass_number}-"))
+        self.assertNotEqual(v1.digital_code, v2.digital_code)
+
+        # Non-existent code shows error without crashing
+        bad = self.client.post(reverse("gatepass:gate_time_scan"), {"pass_code": "999999"})
+        self.assertEqual(bad.status_code, 302)
+
+        # Pass number (#3100 / 3100) records Time In, and unique digital_code records Time Out
+        r_in = self.client.post(reverse("gatepass:gate_time_scan"), {"pass_code": f"#{v1.pass_number}"})
+        self.assertEqual(r_in.status_code, 302)
+        v1.refresh_from_db()
+        self.assertEqual(v1.status, Gatepass.Status.ACTIVE_AT_GATE)
+        self.assertIsNotNone(v1.actual_gate_out_or_in)
+
+        r_out = self.client.post(reverse("gatepass:gate_time_scan"), {"pass_code": v1.digital_code})
+        self.assertEqual(r_out.status_code, 302)
+        v1.refresh_from_db()
+        self.assertEqual(v1.status, Gatepass.Status.COMPLETED)
+        self.assertIsNotNone(v1.actual_gate_return_or_exit)
+
+        # Legacy QR format MIPL-VISITOR|<pass_no>|... also resolves pass
+        r_legacy = self.client.post(
+            reverse("gatepass:gate_time_scan"),
+            {"pass_code": f"MIPL-VISITOR|{v2.pass_number}|Scan Visitor 2|09/12/2026|APPROVED"},
+        )
+        self.assertEqual(r_legacy.status_code, 302)
+        v2.refresh_from_db()
+        self.assertEqual(v2.status, Gatepass.Status.ACTIVE_AT_GATE)
+
+    def test_visitor_validity_range_must_be_future(self):
+        resp = self.client.post(
+            reverse("gatepass:create_visitor"),
+            {
+                "visitor_type": "Visitor",
+                "person_name": "Past Range",
+                "visitor_phone": "9876543210",
+                "visitor_email": "past@example.com",
+                "from_department": self.dept.pk,
+                "purpose": "Meeting",
+                "visitor_validity": "10/12/2026 08:00 to 09/12/2026 18:00",
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Validity end time must be after start time.")

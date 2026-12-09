@@ -22,7 +22,7 @@
     </a>
     {% if user.is_authenticated %}
     <nav class="nav-links" aria-label="Main navigation" style="display:flex;align-items:center;">
-      <span>{{ user.username }} ({% if user.role == "HR" %}HR Manager{% elif user.role == "HOD" %}Department HOD{% elif user.role == "LOGISTICS" %}Logistics / Admin{% else %}{{ user.get_role_display }}{% endif %})</span>
+      <span>{{ user.username }}</span>
       {% if user.is_staff or user.role == "ADMIN" %}
       <a href="{% url 'gatepass:dashboard' %}">Dashboard</a>
       <a href="{% url 'gatepass:visitor_portal' %}">Visitors</a>
@@ -34,6 +34,15 @@
         {% csrf_token %}
         <button type="submit">Logout</button>
       </form>
+    </nav>
+    {% else %}
+    <nav class="nav-links" aria-label="Account login">
+      <a href="{% url 'accounts:login' %}" title="Login" aria-label="Login" style="width:42px;height:42px;padding:0;border-radius:50%;background:var(--mitsuba-track);border:1.5px solid var(--mitsuba-blue);display:inline-flex;align-items:center;justify-content:center;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+      </a>
     </nav>
     {% endif %}
   </header>

@@ -1,5 +1,8 @@
 from django.contrib.auth.models import AbstractUser
+from django.core.validators import RegexValidator
 from django.db import models
+
+phone_validator = RegexValidator(r"^\d{10}$", "Phone number must be exactly 10 digits.")
 
 
 class Department(models.Model):
@@ -24,7 +27,7 @@ class User(AbstractUser):
         Department, on_delete=models.SET_NULL, null=True, blank=True, related_name="members"
     )
     employee_id = models.CharField(max_length=30, blank=True)
-    phone = models.CharField(max_length=20, blank=True)
+    phone = models.CharField(max_length=10, blank=True, validators=[phone_validator])
 
     @property
     def is_approver(self):

@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card quick-actions">
-  <h2>Quick Actions (2-System Gatepass)</h2>
+  <h2>Quick Actions</h2>
   <div style="display:flex;gap:12px;flex-wrap:wrap;">
     {% if user.role != "REQUESTER" and user.role != "HOD" and user.role != "HR" %}
-    <a href="{% url 'gatepass:create_visitor' %}" class="btn btn-primary">+ IN: Visitor Gatepass (Digital Pass)</a>
+    <a href="{% url 'gatepass:create_visitor' %}" class="btn btn-primary">+ Visitor Gatepass</a>
     {% endif %}
-    <a href="{% url 'gatepass:create_outpass' %}" class="btn btn-outline">+ OUT: Employee Out Pass</a>
+    <a href="{% url 'gatepass:create_outpass' %}" class="btn btn-outline">+ Employee Out Pass</a>
     <a href="{% url 'gatepass:create_vehicle' %}" class="btn btn-outline">+ Vehicle / Fleet Pass</a>
     {% if user.is_security %}
-    <a href="{% url 'gatepass:security_console' %}" class="btn btn-success">Open Security Gate Console ({{ ready_count }} Ready / {{ active_count }} Active)</a>
+    <a href="{% url 'gatepass:security_console' %}" class="btn btn-success">Open Security Gate Console</a>
     {% endif %}
   </div>
 </div>
@@ -30,7 +30,7 @@
       <td>
         <form method="post" action="{% url 'gatepass:approve_reject' gp.pass_number %}" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
           {% csrf_token %}
-          <input type="text" name="remarks" aria-label="Approval remarks (required for rejection)" placeholder="Remarks (req. for Reject)" style="padding:4px 8px;border:1px solid var(--swiss-rule);border-radius:0;width:150px;">
+          <input type="text" name="remarks" aria-label="Approval remarks" placeholder="Remarks" style="padding:4px 8px;border:1px solid var(--swiss-rule);border-radius:0;width:150px;">
           <button type="submit" name="decision" value="APPROVE" class="btn btn-success" style="padding:4px 10px;">Approve</button>
           <button type="submit" name="decision" value="REJECT" class="btn btn-danger" style="padding:4px 10px;">Reject</button>
           <a href="{% url 'gatepass:pass_detail' gp.pass_number %}" class="btn btn-outline" style="padding:4px 8px;">Details</a>
@@ -54,7 +54,7 @@
         {% if q %}<a href="{% url 'gatepass:dashboard' %}" class="btn btn-outline" style="padding:6px 10px;">Clear</a>{% endif %}
       </form>
       {% if user.is_approver or user.is_security or user.is_staff %}
-      <a href="{% url 'gatepass:export_excel_csv' %}{% if q %}?q={{ q|urlencode }}{% endif %}" class="btn btn-success" style="padding:6px 12px;">Export Excel (CSV)</a>
+      <a href="{% url 'gatepass:export_excel_csv' %}{% if q %}?q={{ q|urlencode }}{% endif %}" class="btn btn-success" style="padding:6px 12px;">Export Excel</a>
       {% endif %}
     </div>
   </div>

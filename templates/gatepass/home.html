@@ -30,12 +30,6 @@
   .portal-card:hover .portal-cta { background: var(--mitsuba-lime); color: var(--mitsuba-navy); }
 </style>
 <div class="portal-shell">
-  <div class="portal-top">
-    <div class="portal-eyebrow">Select Gatepass Portal</div>
-    {% if not user.is_authenticated %}
-    <a href="{% url 'accounts:login' %}" class="btn btn-outline" style="min-height:36px;padding:6px 16px;font-size:12px;">Admin / Approver / Security Login</a>
-    {% endif %}
-  </div>
 
   <div class="portal-grid">
     <a href="{% url 'gatepass:visitor_portal' %}" class="card portal-card" style="border-top:5px solid #1E4497;">
@@ -76,5 +70,68 @@
       <span class="portal-cta">Create Vehicle Pass</span>
     </a>
   </div>
+
+  <div class="card" style="margin:0;padding:20px 24px;border-left:5px solid var(--mitsuba-blue);">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+      <div>
+        <div style="font-size:16px;font-weight:800;color:var(--mitsuba-navy);">Gate Time In / Time Out</div>
+        <div style="font-size:12px;color:var(--mitsuba-muted);">Enter your unique Digital Pass code or scan the QR via webcam.</div>
+      </div>
+      <form id="gateScanForm" method="post" action="{% url 'gatepass:gate_time_scan' %}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex:1;max-width:560px;">
+        {% csrf_token %}
+        <input type="text" id="gatePassCodeInput" name="pass_code" placeholder="Enter Unique Pass Code" required style="flex:1;min-width:200px;">
+        <button type="submit" class="btn btn-primary">Record Time In / Out</button>
+        <button type="button" class="btn btn-outline" onclick="startQrScan()">Scan QR Code</button>
+      </form>
+    </div>
+    <div id="qrScannerBox" style="display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--mitsuba-border);text-align:center;">
+      <video id="qrVideo" width="280" height="210" autoplay playsinline style="border-radius:12px;border:2px solid var(--mitsuba-blue);background:#000;"></video>
+      <div id="qrStatus" style="font-size:12px;color:var(--mitsuba-muted);margin-top:6px;">Point camera at the Visitor Digital Pass QR code...</div>
+      <button type="button" class="btn btn-danger" style="margin-top:8px;padding:4px 14px;min-height:34px;" onclick="stopQrScan()">Stop Camera</button>
+    </div>
+  </div>
 </div>
+<script>
+let qrStream = null;
+let qrTimer = null;
+async function startQrScan() {
+  const box = document.getElementById('qrScannerBox');
+  const video = document.getElementById('qrVideo');
+  const statusEl = document.getElementById('qrStatus');
+  box.style.display = 'block';
+  try {
+    qrStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    });
+    video.srcObject = qrStream;
+  } catch (err) {
+    statusEl.textContent = 'Camera unavailable. Please type the unique code above.';
+    return;
+  }
+  if (!('BarcodeDetector' in window)) {
+    statusEl.textContent = 'Browser QR auto-detect unavailable; please type the code or pass number above.';
+    return;
+  }
+  const detector = new BarcodeDetector({ formats: ['qr_code'] });
+  qrTimer = setInterval(async () => {
+    if (video.readyState < 2) return;
+    try {
+      const codes = await detector.detect(video);
+      if (codes.length > 0 && codes[0].rawValue) {
+        const val = codes[0].rawValue.trim();
+        statusEl.textContent = 'Detected: ' + val + ' — submitting...';
+        document.getElementById('gatePassCodeInput').value = val;
+        stopQrScan();
+        document.getElementById('gateScanForm').submit();
+      }
+    } catch (e) {}
+  }, 250);
+}
+function stopQrScan() {
+  if (qrTimer) { clearInterval(qrTimer); qrTimer = null; }
+  if (qrStream) { qrStream.getTracks().forEach(t => t.stop()); qrStream = null; }
+  document.getElementById('qrScannerBox').style.display = 'none';
+}
+</script>
 {% endblock %}

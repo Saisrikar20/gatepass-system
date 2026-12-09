@@ -1,15 +1,25 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card">
-  <h2>Security Gate Console (100% Digital)</h2>
-  <form method="get" style="display:flex;gap:8px;">
-    <input type="text" name="q" value="{{ q }}" placeholder="Search Pass No., Name, or Van/Car No..." style="flex:1;padding:8px;border:1px solid #cbd5e1;border-radius:4px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:12px;">
+    <h2 style="margin:0;border:none;padding:0;">Security Gate Console</h2>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      {% if overdue_count %}
+      <span class="badge badge-REJECTED">{{ overdue_count }} OVERDUE</span>
+      {% endif %}
+      <a href="{% url 'gatepass:mustering_report' %}" class="btn btn-outline">Emergency Mustering</a>
+      <a href="{% url 'gatepass:create_visitor' %}" class="btn btn-primary">+ Walk-In Visitor</a>
+    </div>
+  </div>
+  <form method="get" style="display:flex;gap:8px;align-items:center;">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search Pass No., Name, or Van/Car No..." style="flex:1;padding:8px;border:1px solid #cbd5e1;border-radius:8px;">
     <button type="submit" class="btn btn-primary">Search</button>
   </form>
+  <div style="margin-top:8px;font-size:12px;color:#64748B;">Auto-refreshing every 30s when search is empty.</div>
 </div>
 
 <div class="card">
-  <h2>Ready for Gate Action (Approved)</h2>
+  <h2>Ready for Gate Action</h2>
   <table>
     <tr><th>Pass No.</th><th>System</th><th>Name</th><th>Vehicle</th><th>Action</th></tr>
     {% for gp in ready_passes %}
@@ -36,7 +46,7 @@
 </div>
 
 <div class="card">
-  <h2>Currently Inside / Out (Active at Gate)</h2>
+  <h2>Currently Inside / Out</h2>
   <table>
     <tr><th>Pass No.</th><th>System</th><th>Name</th><th>Km Out</th><th>Action</th></tr>
     {% for gp in active_passes %}
@@ -61,4 +71,13 @@
     {% endfor %}
   </table>
 </div>
+<script>
+if (!new URLSearchParams(window.location.search).get('q')) {
+  setInterval(function() {
+    if (!document.activeElement || !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+      window.location.reload();
+    }
+  }, 30000);
+}
+</script>
 {% endblock %}

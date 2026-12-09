@@ -1,10 +1,15 @@
+import secrets
 from io import BytesIO
 from django.conf import settings
 from django.core.files.base import ContentFile
-from django.db import models
+from django.core.validators import RegexValidator
+from django.db import IntegrityError, models, transaction
+from django.db.models import Max
 from django.utils import timezone
 from PIL import Image
 from accounts.models import Department
+
+phone_validator = RegexValidator(r"^\d{10}$", "Phone number must be exactly 10 digits.")
 
 
 class VisitorCategory(models.Model):
@@ -75,6 +80,7 @@ class Gatepass(models.Model):
         CANCELLED = "CANCELLED", "Cancelled"
 
     pass_number = models.PositiveIntegerField(unique=True, editable=False)
+    digital_code = models.CharField(max_length=32, unique=True, null=True, blank=True, editable=False)
     system_type = models.CharField(max_length=5, choices=SystemType.choices)
     category = models.CharField(max_length=20, choices=PassCategory.choices)
     exit_type = models.CharField(max_length=15, choices=ExitType.choices, blank=True)
@@ -99,7 +105,7 @@ class Gatepass(models.Model):
         max_length=100, default=VisitorType.VISITOR, blank=True
     )
     visitor_photo = models.ImageField(upload_to="visitor_photos/", blank=True, null=True)
-    visitor_phone = models.CharField(max_length=20, blank=True)
+    visitor_phone = models.CharField(max_length=10, blank=True, validators=[phone_validator])
     visitor_email = models.EmailField(blank=True)
     visitor_validity = models.CharField(max_length=100, blank=True, help_text="Pass Validity (e.g. Same Day / 4 hrs)")
     visitor_company = models.CharField(max_length=150, blank=True)
@@ -171,16 +177,32 @@ class Gatepass(models.Model):
         verbose_name_plural = "Gatepasses"
 
     def save(self, *args, **kwargs):
-        if not self.pass_number:
-            last = Gatepass.objects.order_by("-pass_number").first()
-            self.pass_number = (last.pass_number + 1) if last else 3100
-
         if self.category == self.PassCategory.VISITOR:
             self.system_type = self.SystemType.IN_PASS
         elif self.category == self.PassCategory.EMPLOYEE_OUT:
             self.system_type = self.SystemType.OUT_PASS
 
-        # Compress visitor photo if newly uploaded
+        if not self.pass_number:
+            for _ in range(5):
+                try:
+                    with transaction.atomic():
+                        max_num = Gatepass.objects.aggregate(m=Max("pass_number"))["m"]
+                        self.pass_number = (max_num + 1) if max_num else 3100
+                        if self.has_digital_pass and not self.digital_code:
+                            self.digital_code = f"MIPL-{self.pass_number}-{secrets.token_hex(3).upper()}"
+                        self._compress_visitor_photo()
+                        return super().save(*args, **kwargs)
+                except IntegrityError:
+                    self.pass_number = None
+                    self.digital_code = None
+            raise IntegrityError("Could not allocate a unique pass_number after 5 attempts.")
+
+        if self.has_digital_pass and not self.digital_code:
+            self.digital_code = f"MIPL-{self.pass_number}-{secrets.token_hex(3).upper()}"
+        self._compress_visitor_photo()
+        super().save(*args, **kwargs)
+
+    def _compress_visitor_photo(self):
         if self.visitor_photo and hasattr(self.visitor_photo, "file"):
             try:
                 img = Image.open(self.visitor_photo)
@@ -193,8 +215,6 @@ class Gatepass(models.Model):
                 self.visitor_photo.save(name, ContentFile(buf.getvalue()), save=False)
             except Exception:
                 pass
-
-        super().save(*args, **kwargs)
 
     @property
     def has_digital_pass(self):
@@ -215,11 +235,15 @@ class Gatepass(models.Model):
         import qrcode
         import qrcode.image.svg
 
-        payload = f"MIPL-VISITOR|{self.pass_number}|{self.person_name}|{self.date.strftime('%d/%m/%Y')}|{self.status}"
-        img = qrcode.make(payload, image_factory=qrcode.image.svg.SvgPathImage, box_size=6)
+        payload = self.digital_code or f"MIPL-{self.pass_number}"
+        qr = qrcode.QRCode(box_size=8, border=4, error_correction=qrcode.constants.ERROR_CORRECT_M)
+        qr.add_data(payload)
+        qr.make(fit=True)
+        img = qr.make_image(image_factory=qrcode.image.svg.SvgPathImage)
         buf = BytesIO()
         img.save(buf)
-        return buf.getvalue().decode("utf-8")
+        svg = buf.getvalue().decode("utf-8")
+        return svg.replace("<svg ", '<svg style="width:160px;height:160px;background:#ffffff;display:block;" ', 1)
 
     @property
     def is_overdue(self):

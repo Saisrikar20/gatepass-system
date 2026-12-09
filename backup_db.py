@@ -17,6 +17,9 @@ def run_backup() -> pathlib.Path:
     with sqlite3.connect(DB_PATH) as src, sqlite3.connect(dest_path) as dst:
         src.backup(dst)
 
+    with sqlite3.connect(DB_PATH) as live_conn:
+        live_conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+
     with sqlite3.connect(dest_path) as check_conn:
         result = check_conn.execute("PRAGMA integrity_check;").fetchone()
         if result[0] != "ok":

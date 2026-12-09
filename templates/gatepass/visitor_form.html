@@ -1,28 +1,78 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="card" style="max-width:1080px;margin:0 auto;">
-  <div style="display:flex;gap:8px;margin-bottom:16px;background:var(--swiss-paper);padding:4px;">
-    <a href="{% url 'gatepass:create_visitor' %}" class="btn btn-primary" style="flex:1;text-align:center;">IN: Visitor Pass</a>
-    {% if user.is_authenticated %}
-    <a href="{% url 'gatepass:create_outpass' %}" class="btn" style="flex:1;text-align:center;color:#475569;background:transparent;">OUT: Employee Pass</a>
-    {% endif %}
-  </div>
+<style>
+  .visitor-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(290px, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .webcam-card {
+    background: linear-gradient(180deg, #FFFFFF 0%, #F3F6FB 100%);
+    border: 1.5px solid #E2E8F0;
+    border-top: 4px solid var(--mitsuba-blue);
+    border-radius: 22px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 12px 32px rgba(0, 18, 66, 0.07);
+    position: sticky;
+    top: 96px;
+  }
+  .webcam-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: 18px;
+    overflow: hidden;
+    background: #0F172A;
+    border: 2px solid #CBD5E1;
+    box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .webcam-frame video,
+  .webcam-frame canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 16px;
+  }
+  @media (max-width: 900px) {
+    .visitor-split { grid-template-columns: 1fr; }
+    .webcam-card { position: static; }
+  }
+</style>
+<div class="card" style="max-width:1180px;margin:0 auto;">
   <h2>{{ title }}</h2>
-  <form method="post" enctype="multipart/form-data" class="form-grid">
+  <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
-    <div style="background:var(--swiss-paper);border:1px solid var(--swiss-rule);padding:12px;border-radius:0;margin-bottom:16px;">
-      <strong>Visitor Photo Identification (Webcam or File Upload)</strong>
-      <div style="display:flex;gap:12px;align-items:center;margin-top:8px;flex-wrap:wrap;">
-        <video id="cam" width="200" height="150" aria-label="Live visitor camera preview" autoplay muted playsinline style="border:1px solid #94a3b8;background:#000;"></video>
-        <canvas id="snap" width="200" height="150" aria-label="Captured visitor photo preview" style="display:none;border:2px solid #000000;border-radius:0;"></canvas>
-        <div>
-          <button type="button" class="btn btn-outline" onclick="startCam()">Start Webcam</button>
-          <button type="button" class="btn btn-primary" onclick="takeSnap()">Capture Photo</button>
+    <div class="visitor-split">
+      <div class="form-grid">
+        {{ form.as_p }}
+        <datalist id="visitor_category_list">
+          {% for cat in form.category_choices %}
+          <option value="{{ cat.name }}">
+          {% endfor %}
+        </datalist>
+        <button type="submit" class="btn btn-primary">Submit Visitor Gatepass</button>
+      </div>
+      <div class="webcam-card">
+        <div style="font-size:15px;font-weight:800;color:var(--mitsuba-navy);margin-bottom:4px;">Visitor Photo Identification</div>
+        <div style="font-size:12px;color:var(--mitsuba-muted);margin-bottom:14px;">Position face inside the frame &amp; capture</div>
+        <div class="webcam-frame">
+          <video id="cam" aria-label="Live visitor camera preview" autoplay muted playsinline></video>
+        </div>
+        <div id="snapWrap" class="webcam-frame" style="display:none;margin-top:12px;border-color:#166534;">
+          <canvas id="snap" width="320" height="240" aria-label="Captured visitor photo preview"></canvas>
+        </div>
+        <div style="display:flex;gap:10px;justify-content:center;margin-top:16px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline" style="flex:1;min-width:120px;" onclick="startCam()">Start Webcam</button>
+          <button type="button" class="btn btn-primary" style="flex:1;min-width:120px;" onclick="takeSnap()">Capture Photo</button>
         </div>
       </div>
     </div>
-    {{ form.as_p }}
-    <button type="submit" class="btn btn-primary">Submit Visitor Gatepass</button>
   </form>
 </div>
 <script>
@@ -47,7 +97,7 @@ function takeSnap() {
   }
   const context = canvas.getContext('2d');
   context.drawImage(video, 0, 0, canvas.width, canvas.height);
-  canvas.style.display = 'block';
+  document.getElementById('snapWrap').style.display = 'flex';
   document.getElementById('id_webcam_photo_data').value = canvas.toDataURL('image/jpeg', 0.85);
 }
 document.querySelectorAll('input[placeholder="dd/mm/yyyy HH:MM"]').forEach(function(input) {
@@ -87,29 +137,72 @@ document.querySelectorAll('input[type="datetime-local"]').forEach(function(el) {
 
 (function() {
   const valInput = document.getElementById('id_visitor_validity');
+  const inTimeInput = document.getElementById('id_expected_return_time');
   if (!valInput) return;
+
+  const row = document.createElement('div');
+  row.style.cssText = 'grid-column:1 / -1;display:grid;grid-template-columns:minmax(180px,1fr) minmax(300px,1.7fr);gap:16px 24px;align-items:end;';
+
+  if (inTimeInput && inTimeInput.closest('p')) {
+    const inTimeP = inTimeInput.closest('p');
+    inTimeP.parentNode.insertBefore(row, inTimeP);
+    row.appendChild(inTimeP);
+  } else {
+    valInput.parentNode.insertBefore(row, valInput);
+  }
+
+  const fieldWrap = document.createElement('p');
+  const label = document.createElement('label');
+  label.textContent = 'Visitor Validity:';
   const wrap = document.createElement('div');
-  wrap.style.cssText = 'display:flex;gap:8px;margin-top:6px;align-items:center;';
+  wrap.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:nowrap;';
   const fromEl = document.createElement('input');
-  fromEl.type = 'time';
-  fromEl.style.cssText = 'flex:1;padding:6px 8px;';
+  fromEl.type = 'datetime-local';
+  fromEl.style.cssText = 'flex:1;min-width:0;padding:8px 6px;font-size:12.5px;';
   const sep = document.createElement('span');
   sep.textContent = 'to';
-  sep.style.cssText = 'font-weight:700;color:#64748B;';
+  sep.style.cssText = 'font-weight:700;color:#64748B;flex-shrink:0;';
   const toEl = document.createElement('input');
-  toEl.type = 'time';
-  toEl.style.cssText = 'flex:1;padding:6px 8px;';
+  toEl.type = 'datetime-local';
+  toEl.style.cssText = 'flex:1;min-width:0;padding:8px 6px;font-size:12.5px;';
+
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const toIso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  const nowIso = toIso(now);
+  const plus2h = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+  fromEl.min = nowIso;
+  toEl.min = nowIso;
+  fromEl.value = nowIso;
+  toEl.value = toIso(plus2h);
+
+  function fmt(iso) {
+    if (!iso || !iso.includes('T')) return '';
+    const [dPart, tPart] = iso.split('T');
+    const [y, m, d] = dPart.split('-');
+    return d + '/' + m + '/' + y + ' ' + tPart;
+  }
   function syncRange() {
+    if (fromEl.value) {
+      toEl.min = fromEl.value;
+      if (!toEl.value || toEl.value <= fromEl.value) {
+        const start = new Date(fromEl.value);
+        toEl.value = toIso(new Date(start.getTime() + 60 * 60 * 1000));
+      }
+    }
     if (fromEl.value && toEl.value) {
-      valInput.value = fromEl.value + ' to ' + toEl.value;
+      valInput.value = fmt(fromEl.value) + ' to ' + fmt(toEl.value);
     }
   }
+  syncRange();
   fromEl.addEventListener('change', syncRange);
   toEl.addEventListener('change', syncRange);
   wrap.appendChild(fromEl);
   wrap.appendChild(sep);
   wrap.appendChild(toEl);
-  valInput.parentNode.appendChild(wrap);
+  fieldWrap.appendChild(label);
+  fieldWrap.appendChild(wrap);
+  row.appendChild(fieldWrap);
 })();
 
 (function() {

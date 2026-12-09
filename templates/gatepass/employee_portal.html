@@ -2,8 +2,8 @@
 {% block content %}
 <div class="card">
   <a href="{% url 'gatepass:dashboard' %}" class="btn btn-outline" style="margin-bottom:16px;">&larr; Back</a>
-  <h2>Employee Portal (OUT Pass &amp; Fleet)</h2>
-  <p>Submit an Employee / Personal Exit Out Pass (No. 3100+) or Vehicle / Fleet Gatepass.</p>
+  <h2>Employee Portal</h2>
+  <p>Submit an Employee / Personal Exit Out Pass or Vehicle / Fleet Gatepass.</p>
   <div style="display:flex;gap:12px;flex-wrap:wrap;">
     <a href="{% url 'gatepass:create_outpass' %}" class="btn btn-primary">+ New Employee Out Pass</a>
     <a href="{% url 'gatepass:create_vehicle' %}" class="btn btn-outline">+ New Vehicle / Fleet Pass</a>

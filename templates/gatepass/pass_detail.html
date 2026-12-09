@@ -34,10 +34,19 @@
   </div>
   {% endif %}
 
+  {% if gp.status == "PENDING_L1" %}
+    {% if gp.prepared_by_id == user.id or user.is_security or user.is_staff %}
+  <form method="post" action="{% url 'gatepass:escalate_unseen' gp.pass_number %}" style="margin-top:12px;">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-outline">Escalate Unseen L1 to HR &amp; GA</button>
+  </form>
+    {% endif %}
+  {% endif %}
+
   {% if gp.status == "PENDING_L1" and user.role in "HOD,LOGISTICS,ADMIN" or gp.status == "PENDING_L2" and user.role in "HR,ADMIN" %}
   <form method="post" action="{% url 'gatepass:approve_reject' gp.pass_number %}" style="margin-top:16px;padding-top:14px;border-top:1px solid #cbd5e1;">
     {% csrf_token %}
-    <label style="font-weight:600;display:block;margin-bottom:4px;">Approver Remarks (Mandatory for Rejection):</label>
+    <label style="font-weight:600;display:block;margin-bottom:4px;">Approver Remarks:</label>
     <input type="text" name="remarks" aria-label="Approver remarks (mandatory for rejection)" style="width:100%;padding:8px;margin-bottom:10px;border:1px solid var(--swiss-rule);border-radius:0;">
     <button type="submit" name="decision" value="APPROVE" class="btn btn-success">Approve</button>
     <button type="submit" name="decision" value="REJECT" class="btn btn-danger">Reject</button>
