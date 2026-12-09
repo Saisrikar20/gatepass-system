@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Mitsuba Gatepass System{% endblock %}</title>
   <link rel="icon" href="{% static 'img/mitsuba-favicon.webp' %}">
-  <link rel="stylesheet" href="{% static 'css/mitsuba.css' %}?v=20261209-1">
+  <link rel="stylesheet" href="{% static 'css/mitsuba.css' %}?v=20261209-3">
   <link rel="manifest" href="{% static 'manifest.json' %}">
   <meta name="theme-color" content="#FFFFFF">
 </head>
@@ -43,6 +43,10 @@
     {% endfor %}
     {% block content %}{% endblock %}
   </main>
+  <footer class="mitsuba-footer">
+    <div><strong>MITSUBA INDIA PRIVATE LIMITED</strong> &nbsp;<span>D8, Sipcot Industrial Complex, Gummidipoondi - 601 201</span></div>
+    <div><span>Internal Digital Gatepass Platform</span></div>
+  </footer>
   <script>
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("{% static 'sw.js' %}").catch(() => {});

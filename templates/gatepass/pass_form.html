@@ -22,9 +22,9 @@
   {% elif gp.prepared_by.role != "HR" %}
   <p>Select the L1 approver who will receive this outpass.</p>
   {% endif %}
-  {% elif user.role == "HOD" or user.role == "LOGISTICS" or user.role == "ADMIN" %}
+  {% elif "l2_assigned_approver" in form.fields %}
   <p>Your outpass will go directly to the selected L2 approver.</p>
-  {% elif user.role != "HR" %}
+  {% elif "l1_assigned_approver" in form.fields %}
   <p>Select the L1 approver responsible for your department. Only that approver will receive this request.</p>
   {% endif %}
   <form method="post" class="form-grid">

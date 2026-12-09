@@ -73,11 +73,55 @@ document.querySelectorAll('input[placeholder="dd/mm/yyyy HH:MM"]').forEach(funct
   input.parentNode.appendChild(wrap);
 });
 document.querySelectorAll('input[type="datetime-local"]').forEach(function(el) {
-  if (!el.value) {
+  let userEdited = false;
+  el.addEventListener('input', function() { userEdited = true; });
+  function updateInTime() {
+    if (userEdited) return;
     const now = new Date();
     const pad = n => String(n).padStart(2, '0');
     el.value = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + 'T' + pad(now.getHours()) + ':' + pad(now.getMinutes());
   }
+  updateInTime();
+  setInterval(updateInTime, 60000);
 });
+
+(function() {
+  const valInput = document.getElementById('id_visitor_validity');
+  if (!valInput) return;
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'display:flex;gap:8px;margin-top:6px;align-items:center;';
+  const fromEl = document.createElement('input');
+  fromEl.type = 'time';
+  fromEl.style.cssText = 'flex:1;padding:6px 8px;';
+  const sep = document.createElement('span');
+  sep.textContent = 'to';
+  sep.style.cssText = 'font-weight:700;color:#64748B;';
+  const toEl = document.createElement('input');
+  toEl.type = 'time';
+  toEl.style.cssText = 'flex:1;padding:6px 8px;';
+  function syncRange() {
+    if (fromEl.value && toEl.value) {
+      valInput.value = fromEl.value + ' to ' + toEl.value;
+    }
+  }
+  fromEl.addEventListener('change', syncRange);
+  toEl.addEventListener('change', syncRange);
+  wrap.appendChild(fromEl);
+  wrap.appendChild(sep);
+  wrap.appendChild(toEl);
+  valInput.parentNode.appendChild(wrap);
+})();
+
+(function() {
+  const catSelect = document.getElementById('id_visitor_category');
+  const catCustom = document.getElementById('id_custom_visitor_category');
+  if (!catSelect || !catCustom) return;
+  catCustom.addEventListener('input', function() {
+    if (catCustom.value.trim()) catSelect.value = '';
+  });
+  catSelect.addEventListener('change', function() {
+    if (catSelect.value) catCustom.value = '';
+  });
+})();
 </script>
 {% endblock %}

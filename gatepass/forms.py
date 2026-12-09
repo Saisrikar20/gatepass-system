@@ -4,7 +4,7 @@ from django import forms
 from django.core.files.base import ContentFile
 from django.db.models import Q
 from accounts.models import User
-from .models import Gatepass
+from .models import Gatepass, VisitorCategory
 
 
 L1_APPROVER_ROLES = (User.Role.HOD, User.Role.LOGISTICS, User.Role.ADMIN)
@@ -25,16 +25,30 @@ def _configure_l1_approver_field(field, department_id):
     field.queryset = _l1_approvers_for_department(department_id)
     field.label = "Select L1 Approver"
     field.empty_label = "Choose an L1 approver"
+    field.required = True
 
 
 def _configure_l2_approver_field(field):
     field.queryset = _l2_approvers()
     field.label = "Select L2 Approver"
     field.empty_label = "Choose an L2 approver"
+    field.required = True
 
 
 class VisitorPassForm(forms.ModelForm):
     webcam_photo_data = forms.CharField(widget=forms.HiddenInput(), required=False)
+    visitor_category = forms.ModelChoiceField(
+        queryset=VisitorCategory.objects.filter(is_active=True),
+        required=False,
+        label="Visitor Category (Dropdown)",
+        empty_label="-- Select Category --",
+    )
+    custom_visitor_category = forms.CharField(
+        required=False,
+        label="Or Type Visitor Category",
+        widget=forms.TextInput(attrs={"placeholder": "Type custom category (saved to DB)"}),
+    )
+    visitor_type = forms.CharField(widget=forms.HiddenInput(), required=False)
 
     def clean_webcam_photo_data(self):
         field_name = self.add_prefix("webcam_photo_data")
@@ -61,6 +75,8 @@ class VisitorPassForm(forms.ModelForm):
     class Meta:
         model = Gatepass
         fields = [
+            "visitor_category",
+            "custom_visitor_category",
             "visitor_type",
             "person_name",
             "visitor_phone",
@@ -75,19 +91,48 @@ class VisitorPassForm(forms.ModelForm):
             "visitor_photo",
         ]
         labels = {
-            "visitor_type": "Visitor Category",
             "person_name": "Visitor Name",
+            "visitor_validity": "Visitor Validity (Time Range)",
             "expected_return_time": "In-Time",
         }
         widgets = {
             "purpose": forms.Textarea(attrs={"rows": 2}),
+            "visitor_validity": forms.TextInput(attrs={"placeholder": "e.g. 09:30 to 17:30"}),
             "expected_return_time": forms.DateTimeInput(attrs={"type": "datetime-local"}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["visitor_phone"].required = True
+
+    def clean(self):
+        cleaned_data = super().clean()
+        selected_cat = cleaned_data.get("visitor_category")
+        custom_cat = (cleaned_data.get("custom_visitor_category") or "").strip()
+        raw_type = (cleaned_data.get("visitor_type") or "").strip()
+        if not selected_cat and not custom_cat and not raw_type:
+            self.add_error(
+                "visitor_category",
+                "Please select a Visitor Category or type a custom category.",
+            )
+        return cleaned_data
 
     def save(self, commit=True):
         instance = super().save(commit=False)
         instance.category = Gatepass.PassCategory.VISITOR
         instance.system_type = Gatepass.SystemType.IN_PASS
+        custom_cat = (self.cleaned_data.get("custom_visitor_category") or "").strip()
+        selected_cat = self.cleaned_data.get("visitor_category")
+        if custom_cat:
+            cat_obj, _ = VisitorCategory.objects.get_or_create(name=custom_cat)
+            instance.visitor_category = cat_obj
+            instance.visitor_type = cat_obj.name
+        elif selected_cat:
+            instance.visitor_category = selected_cat
+            instance.visitor_type = selected_cat.name
+        elif not instance.visitor_type:
+            instance.visitor_type = Gatepass.VisitorType.VISITOR
+
         b64 = self.cleaned_data.get("webcam_photo_data")
         if b64 and ";base64," in b64:
             _, imgstr = b64.split(";base64,", 1)
@@ -103,6 +148,7 @@ class EmployeeOutPassForm(forms.ModelForm):
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
+        self.fields["exit_type"].required = True
         if user is not None:
             self.initial["person_name"] = user.get_full_name() or user.username
             self.initial["from_department"] = user.department
@@ -163,6 +209,7 @@ class EmployeeOutPassForm(forms.ModelForm):
 class EmployeeOutPassEditForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["exit_type"].required = True
         prepared_by = self.instance.prepared_by
         if prepared_by and prepared_by.role in L1_APPROVER_ROLES:
             self.fields.pop("l1_assigned_approver")
@@ -213,6 +260,10 @@ class VehiclePassForm(forms.ModelForm):
             "purpose": forms.Textarea(attrs={"rows": 2}),
             "expected_return_time": forms.DateTimeInput(attrs={"type": "datetime-local"}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["vehicle_no"].required = True
 
     def save(self, commit=True):
         instance = super().save(commit=False)

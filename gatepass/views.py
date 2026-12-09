@@ -24,7 +24,8 @@ def _send_visitor_pass_email(gp, request=None):
     if not gp.has_digital_pass or not gp.visitor_email:
         return
     from django.conf import settings
-    from django.core.mail import EmailMultiAlternatives
+    from django.core.mail import EmailMultiAlternatives, get_connection
+    from .models import SMTPSettings
 
     pass_url = request.build_absolute_uri(f"/pass/{gp.pass_number}/digital/") if request else f"/pass/{gp.pass_number}/digital/"
     subject = f"Mitsuba Digital Visitor Pass #{gp.pass_number} ({gp.get_status_display()})"
@@ -55,7 +56,22 @@ def _send_visitor_pass_email(gp, request=None):
         f"</div>"
     )
     try:
-        msg = EmailMultiAlternatives(subject, text_body, settings.DEFAULT_FROM_EMAIL, [gp.visitor_email])
+        smtp_cfg = SMTPSettings.objects.filter(is_enabled=True).first()
+        if smtp_cfg and smtp_cfg.host:
+            conn = get_connection(
+                backend="django.core.mail.backends.smtp.EmailBackend",
+                host=smtp_cfg.host,
+                port=smtp_cfg.port,
+                username=smtp_cfg.username,
+                password=smtp_cfg.password,
+                use_tls=smtp_cfg.use_tls,
+                use_ssl=smtp_cfg.use_ssl,
+            )
+            from_email = smtp_cfg.from_email
+        else:
+            conn = None
+            from_email = settings.DEFAULT_FROM_EMAIL
+        msg = EmailMultiAlternatives(subject, text_body, from_email, [gp.visitor_email], connection=conn)
         msg.attach_alternative(html_body, "text/html")
         msg.send(fail_silently=False)
         _log_audit(gp, request.user if request else None, "EMAIL_SENT", f"Sent to {gp.visitor_email}", request)

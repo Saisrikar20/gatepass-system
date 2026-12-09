@@ -2,53 +2,69 @@
 {% block title %}Welcome - Mitsuba Gatepass System{% endblock %}
 {% block content %}
 <style>
-  .container { max-width: 100% !important; margin: 0 !important; padding: 16px 24px 24px !important; }
-  .portal-grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; align-items: stretch; }
+  .container { max-width: 100% !important; margin: 0 !important; padding: 18px 28px 28px !important; display: flex; flex-direction: column; }
+  .portal-shell { flex: 1; width: 100%; display: flex; flex-direction: column; gap: 16px; }
+  .portal-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .portal-eyebrow { font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1.4px; color: var(--mitsuba-blue); }
+  .portal-grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px; align-items: stretch; }
   .portal-card {
     text-align: center; margin: 0; text-decoration: none; color: var(--mitsuba-navy);
-    padding: 40px 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; height: 100%;
-    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-    border: 1px solid #cbd5e1; border-radius: 18px;
+    padding: 44px 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F3F6FB 100%);
+    border: 1px solid #E2E8F0; border-radius: 20px;
   }
+  .portal-card:hover { background: #FFFFFF; border-color: var(--mitsuba-blue); }
   .icon-halo {
-    width: 112px; height: 112px; border-radius: 9999px;
+    width: 108px; height: 108px; border-radius: 9999px;
     display: flex; align-items: center; justify-content: center;
-    background: rgba(30, 68, 151, 0.08);
+    background: #FFFFFF; box-shadow: 0 10px 24px rgba(30, 68, 151, 0.12);
+    border: 2px solid #E2E8F0;
+    transition: transform 0.25s var(--ease), border-color 0.25s var(--ease);
   }
+  .portal-card:hover .icon-halo { transform: scale(1.06); border-color: var(--mitsuba-lime); }
+  .portal-cta {
+    margin-top: 6px; padding: 8px 22px; border-radius: 50px;
+    background: var(--mitsuba-blue); color: #FFFFFF; font-size: 0.85rem; font-weight: 600;
+    transition: background 0.2s var(--ease), color 0.2s var(--ease);
+  }
+  .portal-card:hover .portal-cta { background: var(--mitsuba-lime); color: var(--mitsuba-navy); }
 </style>
-<div style="position:relative;width:100%;min-height:calc(100vh - 116px);display:flex;flex-direction:column;">
-  {% if not user.is_authenticated %}
-  <div style="display:flex;justify-content:flex-end;margin-bottom:12px;">
-    <a href="{% url 'accounts:login' %}" class="btn btn-outline" style="padding:6px 14px;font-size:12px;border-radius:9999px;">Admin / Approver / Security Login</a>
+<div class="portal-shell">
+  <div class="portal-top">
+    <div class="portal-eyebrow">Select Gatepass Portal</div>
+    {% if not user.is_authenticated %}
+    <a href="{% url 'accounts:login' %}" class="btn btn-outline" style="min-height:36px;padding:6px 16px;font-size:12px;">Admin / Approver / Security Login</a>
+    {% endif %}
   </div>
-  {% endif %}
 
   <div class="portal-grid">
-    <a href="{% url 'gatepass:visitor_portal' %}" class="card portal-card" style="border-top:4px solid #1E4497;">
-      <div class="icon-halo" style="background:rgba(30,68,151,0.09);">
-        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#1E4497" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <a href="{% url 'gatepass:visitor_portal' %}" class="card portal-card" style="border-top:5px solid #1E4497;">
+      <div class="icon-halo">
+        <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#1E4497" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
           <circle cx="12" cy="7" r="4"></circle>
         </svg>
       </div>
       <div style="font-size:26px;font-weight:800;color:#001242;">Visitors</div>
       <div style="font-size:14px;color:var(--mitsuba-muted);max-width:260px;">Visitor, Interview, Internship &amp; Training Digital Pass</div>
+      <span class="portal-cta">Get Visitor Pass</span>
     </a>
 
-    <a href="{% url 'gatepass:create_outpass' %}" class="card portal-card" style="border-top:4px solid #001242;">
-      <div class="icon-halo" style="background:rgba(0,18,66,0.08);">
-        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#001242" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <a href="{% url 'gatepass:create_outpass' %}" class="card portal-card" style="border-top:5px solid #001242;">
+      <div class="icon-halo">
+        <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#001242" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
           <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
         </svg>
       </div>
       <div style="font-size:26px;font-weight:800;color:#001242;">Employee Out Pass</div>
       <div style="font-size:14px;color:var(--mitsuba-muted);max-width:260px;">Shift Permission, Personal &amp; Official Out Pass</div>
+      <span class="portal-cta">Request Out Pass</span>
     </a>
 
-    <a href="{% url 'gatepass:create_vehicle' %}" class="card portal-card" style="border-top:4px solid #A5CD39;">
-      <div class="icon-halo" style="background:rgba(165,205,57,0.16);">
-        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <a href="{% url 'gatepass:create_vehicle' %}" class="card portal-card" style="border-top:5px solid #A5CD39;">
+      <div class="icon-halo">
+        <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#166534" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <rect x="1" y="3" width="15" height="13"></rect>
           <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
           <circle cx="5.5" cy="18.5" r="2.5"></circle>
@@ -57,6 +73,7 @@
       </div>
       <div style="font-size:26px;font-weight:800;color:#001242;">Vehicle Pass</div>
       <div style="font-size:14px;color:var(--mitsuba-muted);max-width:260px;">Company Fleet, Vendor &amp; Delivery Vehicles</div>
+      <span class="portal-cta">Create Vehicle Pass</span>
     </a>
   </div>
 </div>

@@ -7,6 +7,38 @@ from PIL import Image
 from accounts.models import Department
 
 
+class VisitorCategory(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name_plural = "Visitor categories"
+
+    def __str__(self):
+        return self.name
+
+
+class SMTPSettings(models.Model):
+    is_enabled = models.BooleanField(default=False, verbose_name="Enable SMTP")
+    host = models.CharField(max_length=255, blank=True, help_text="e.g. smtp.office365.com or internal mail relay")
+    port = models.PositiveIntegerField(default=587)
+    use_tls = models.BooleanField(default=True)
+    use_ssl = models.BooleanField(default=False)
+    username = models.CharField(max_length=255, blank=True)
+    password = models.CharField(max_length=255, blank=True)
+    from_email = models.EmailField(default="gatepass@mitsubaindia.com")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "SMTP Configuration"
+        verbose_name_plural = "SMTP Configuration"
+
+    def __str__(self):
+        state = "Enabled" if self.is_enabled else "Disabled"
+        return f"SMTP ({state} - {self.host or 'No host'})"
+
+
 class Gatepass(models.Model):
     class SystemType(models.TextChoices):
         IN_PASS = "IN", "IN Gatepass (Entry)"
@@ -60,8 +92,11 @@ class Gatepass(models.Model):
     vehicle_no = models.CharField(max_length=50, blank=True, help_text="By Van / Car No.")
 
     # Visitor-Specific Fields (Digital Pass + Photo ID)
+    visitor_category = models.ForeignKey(
+        VisitorCategory, on_delete=models.SET_NULL, null=True, blank=True, related_name="gatepasses"
+    )
     visitor_type = models.CharField(
-        max_length=20, choices=VisitorType.choices, default=VisitorType.VISITOR, blank=True
+        max_length=100, default=VisitorType.VISITOR, blank=True
     )
     visitor_photo = models.ImageField(upload_to="visitor_photos/", blank=True, null=True)
     visitor_phone = models.CharField(max_length=20, blank=True)
@@ -165,6 +200,12 @@ class Gatepass(models.Model):
     def has_digital_pass(self):
         """Visitors get a dedicated Digital Pass; normal employees use standard Out Pass."""
         return self.category == self.PassCategory.VISITOR
+
+    def get_visitor_type_display(self):
+        if self.visitor_category:
+            return self.visitor_category.name
+        mapping = dict(self.VisitorType.choices)
+        return mapping.get(self.visitor_type, self.visitor_type or "Visitor")
 
     @property
     def qr_svg(self):

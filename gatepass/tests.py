@@ -46,6 +46,7 @@ class GatepassSystemTests(TestCase):
         response = self.client.post(
             reverse("gatepass:create_visitor"),
             {
+                "custom_visitor_category": "Visitor",
                 "person_name": "Captured Visitor",
                 "visitor_phone": "9876543210",
                 "visitor_company": "Test Company",
@@ -637,3 +638,27 @@ class GatepassSystemTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ["kiran@example.com"])
         self.assertIn("Kiran Trainee", mail.outbox[0].body)
+
+    def test_superadmin_smtp_settings_and_permissions(self):
+        from .models import SMTPSettings
+
+        smtp = SMTPSettings.objects.create(
+            is_enabled=True,
+            host="smtp.mitsuba.local",
+            port=587,
+            use_tls=True,
+            username="gatepass@mitsubaindia.com",
+            password="secret",
+            from_email="gatepass@mitsubaindia.com",
+        )
+        self.assertTrue(smtp.is_enabled)
+        superuser = User.objects.create_superuser("super1", "super@mitsubaindia.com", "Password123!")
+        self.client.force_login(superuser)
+        resp = self.client.get("/admin/gatepass/smtpsettings/")
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "smtp.mitsuba.local")
+
+        staff_non_super = User.objects.create_user("staff1", password="Password123!", role=User.Role.ADMIN, is_staff=True)
+        self.client.force_login(staff_non_super)
+        resp_denied = self.client.get("/admin/gatepass/smtpsettings/")
+        self.assertEqual(resp_denied.status_code, 403)
