@@ -50,5 +50,27 @@ function takeSnap() {
   canvas.style.display = 'block';
   document.getElementById('id_webcam_photo_data').value = canvas.toDataURL('image/jpeg', 0.85);
 }
+document.querySelectorAll('input[placeholder="dd/mm/yyyy HH:MM"]').forEach(function(input) {
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'display:flex;gap:8px;margin-top:6px;align-items:center;';
+  const dateEl = document.createElement('input');
+  dateEl.type = 'date';
+  dateEl.style.cssText = 'flex:1;padding:6px 8px;border:1px solid #cbd5e1;border-radius:4px;';
+  const timeEl = document.createElement('input');
+  timeEl.type = 'time';
+  timeEl.style.cssText = 'width:130px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:4px;';
+  function sync() {
+    if (dateEl.value) {
+      const [y, m, d] = dateEl.value.split('-');
+      const t = timeEl.value || '09:00';
+      input.value = d + '/' + m + '/' + y + ' ' + t;
+    }
+  }
+  dateEl.addEventListener('change', sync);
+  timeEl.addEventListener('change', sync);
+  wrap.appendChild(dateEl);
+  wrap.appendChild(timeEl);
+  input.parentNode.appendChild(wrap);
+});
 </script>
 {% endblock %}

@@ -143,6 +143,20 @@ class Gatepass(models.Model):
         return self.category == self.PassCategory.VISITOR
 
     @property
+    def qr_svg(self):
+        """Generate a dynamic inline SVG QR code for Visitor Digital Passes."""
+        if not self.has_digital_pass:
+            return ""
+        import qrcode
+        import qrcode.image.svg
+
+        payload = f"MIPL-VISITOR|{self.pass_number}|{self.person_name}|{self.date.strftime('%d/%m/%Y')}|{self.status}"
+        img = qrcode.make(payload, image_factory=qrcode.image.svg.SvgPathImage, box_size=6)
+        buf = BytesIO()
+        img.save(buf)
+        return buf.getvalue().decode("utf-8")
+
+    @property
     def is_overdue(self):
         if self.status == self.Status.ACTIVE_AT_GATE and self.expected_return_time:
             return timezone.now() > self.expected_return_time

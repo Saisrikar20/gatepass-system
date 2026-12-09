@@ -30,10 +30,11 @@
   .module table, .module tr, .module th, .module td { background: #ffffff !important; color: #1e293b !important; border-color: #e2e8f0 !important; }
   .module tr:hover th, .module tr:hover td { background: #f8fafc !important; }
   .module h2, .module caption, .inline-group h2 { background: #1E4497 !important; color: #ffffff !important; font-weight: 700 !important; padding: 10px 14px !important; }
-  div.breadcrumbs { background: #001242 !important; color: #e2e8f0 !important; border-bottom: 1px solid #dbe2ea !important; padding: 10px 24px !important; }
-  div.breadcrumbs a:hover { color: #A5CD39 !important; }
-  .button, input[type=submit], input[type=button], .submit-row input, a.button { background: #1E4497 !important; color: #ffffff !important; border-radius: 4px !important; border: none !important; font-weight: 600 !important; }
+  .module caption a, .module h2 a, #user-tools a, #header a, nav.breadcrumbs a, div.breadcrumbs a { color: #ffffff !important; }
+  nav.breadcrumbs, div.breadcrumbs { background: #001242 !important; color: #e2e8f0 !important; border-bottom: 1px solid #dbe2ea !important; padding: 10px 24px !important; }
+  nav.breadcrumbs a:hover, div.breadcrumbs a:hover, #user-tools a:hover { color: #A5CD39 !important; }
+  .button, input[type=submit], input[type=button], .submit-row input, a.button, .object-tools a { background: #1E4497 !important; color: #ffffff !important; border-radius: 4px !important; border: none !important; font-weight: 600 !important; }
   .button.default, input[type=submit].default { background: #001242 !important; color: #ffffff !important; }
-  a:link, a:visited { color: #1E4497 !important; }
+  .module table a:link, .module table a:visited { color: #1E4497 !important; }
 </style>
 {% endblock %}
